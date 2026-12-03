@@ -9,6 +9,7 @@ const KICKOFF_TIMES: Array<[number, number]> = [
 ];
 
 const BASE_UTC = Date.UTC(2027, 3, 10);
+const BRT_OFFSET_HOURS = 3; // America/Sao_Paulo (UTC-3)
 
 function kickoffFor(round: number, index: number) {
   const weekOffset = (round - 1) * 7 * 24 * 60 * 60 * 1000;
@@ -16,7 +17,11 @@ function kickoffFor(round: number, index: number) {
   const [hour, minute] = KICKOFF_TIMES[index % KICKOFF_TIMES.length];
 
   return new Date(
-    BASE_UTC + weekOffset + dayOffset + hour * 60 * 60 * 1000 + minute * 60 * 1000,
+    BASE_UTC +
+      weekOffset +
+      dayOffset +
+      (hour + BRT_OFFSET_HOURS) * 60 * 60 * 1000 +
+      minute * 60 * 1000,
   ).toISOString();
 }
 
