@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-bg text-ink font-body antialiased;
+    background-image:
+      radial-gradient(900px 600px at 8% -8%, rgba(184, 242, 76, 0.1), transparent 60%),
+      radial-gradient(800px 600px at 100% 8%, rgba(255, 211, 77, 0.06), transparent 55%),
+      radial-gradient(700px 700px at 60% 110%, rgba(184, 242, 76, 0.05), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    @apply bg-lime text-bg;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(141, 160, 149, 0.35) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: rgba(141, 160, 149, 0.28);
+    border-radius: 999px;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8;
+  }
+
+  .card-surface {
+    @apply rounded-2xl border border-line bg-surface/70 shadow-card backdrop-blur-sm;
+  }
+
+  .field-label {
+    @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-muted;
+  }
+
+  .pitch-bg {
+    background:
+      radial-gradient(circle at 50% 0%, rgba(184, 242, 76, 0.1), transparent 62%),
+      repeating-linear-gradient(0deg, #12251a 0 8.33%, #0f1f16 8.33% 16.66%);
+  }
+
+  .grid-lines {
+    background-image:
+      linear-gradient(rgba(233, 240, 234, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(233, 240, 234, 0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(circle at 50% 30%, black, transparent 78%);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}

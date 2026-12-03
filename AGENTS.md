@@ -60,7 +60,7 @@ Exemplos:
 - Uma liga global + ligas privadas criadas por administradores.
 - Um único time vale para todas as ligas.
 - Moeda própria: **Futereais (F$)**; orçamento inicial de **F$ 1.000**.
-- Especificação completa: [`resumo-projeto.html`](./resumo-projeto.html).
+- Especificação completa: [`resumo-projeto.html`](./public/resumo-projeto.html).
   **Ele é a fonte da verdade do produto.** Se uma regra mudar, atualize o HTML e avise o usuário.
 
 ### Regras que não podem quebrar
@@ -138,7 +138,8 @@ Uma parte só está pronta quando:
 .
 ├── AGENTS.md
 ├── README.md
-├── resumo-projeto.html   # especificação do produto
+├── public/
+│   └── resumo-projeto.html   # especificação do produto
 ├── docs/                 # decisões e specs extras (futuro)
 ├── src/                  # app Next.js (futuro)
 ├── worker/               # scraper e jobs (futuro)

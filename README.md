@@ -17,7 +17,7 @@ Fantasy de futebol para ~50 amigos, com foco no Brasileirão 2027.
 
 A especificação completa — regras, pontuação, mercado, ligas, stack, cronograma e riscos — está em:
 
-**[`resumo-projeto.html`](./resumo-projeto.html)**
+**[`resumo-projeto.html`](./public/resumo-projeto.html)**
 
 Abra o arquivo no navegador. Ele é autocontido e não precisa de servidor.
 
@@ -40,7 +40,8 @@ Abra o arquivo no navegador. Ele é autocontido e não precisa de servidor.
 .
 ├── AGENTS.md
 ├── README.md
-└── resumo-projeto.html
+└── public/
+    └── resumo-projeto.html
 ```
 
 ## Próximos passos
