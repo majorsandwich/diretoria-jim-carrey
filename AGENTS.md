@@ -1,0 +1,148 @@
+# AGENTS.md
+
+Guia de trabalho para agentes de IA e pessoas que mexerem neste repositório.
+
+> **Status em 03/12/2026:** planejamento concluído, implementação **não iniciada**.
+> Não crie a aplicação Next.js, o scraper ou as migrations sem pedido explícito do usuário.
+
+---
+
+## 1. Regra de ouro: commit e push ao terminar cada parte
+
+Sempre que concluir uma parte coesa do trabalho — feature, correção, documentação, configuração ou refatoração — **faça commit e push antes de encerrar a tarefa**. Não deixe alterações sem commit ao final de uma resposta.
+
+"Parte" é um incremento verificável, não cada linha digitada.
+
+### Fluxo obrigatório
+
+```bash
+git status
+git diff
+# rodar as verificações disponíveis (lint, typecheck, testes)
+git add -A
+git commit -m "tipo(escopo): descrição"
+git pull --rebase origin main   # se o remoto tiver mudado
+git push origin main
+```
+
+### Regras de git
+
+- Nunca use `git push --force` nem `--force-with-lease` sem autorização explícita.
+- Se o push falhar por credencial ou rede, **pare e avise o usuário**. Não tente contornar com outro método de publicação.
+- Nunca commite `.env`, `.env.local`, tokens, chaves, dumps ou credenciais.
+- Commits pequenos e com mensagem clara valem mais que um commit gigante.
+- Se o remoto tiver mudado, faça `git pull --rebase origin main` antes do push.
+
+### Padrão de commit
+
+Conventional Commits, assunto em português, imperativo, minúsculo, até 72 caracteres:
+
+```
+<tipo>(<escopo opcional>): <assunto>
+```
+
+Tipos: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `style`, `perf`, `build`, `ci`.
+
+Exemplos:
+
+- `feat(mercado): adiciona filtro por posição`
+- `fix(escalacao): valida formação com 3 zagueiros`
+- `docs: atualiza regra do capitão`
+- `chore: configura eslint e prettier`
+
+---
+
+## 2. O projeto
+
+**Diretoria Jim Carrey** (nome provisório) é um fantasy de futebol para ~50 amigos, cobrindo o Brasileirão 2027.
+
+- Login exclusivo via Discord, restrito a membros do servidor.
+- Uma liga global + ligas privadas criadas por administradores.
+- Um único time vale para todas as ligas.
+- Moeda própria: **Futereais (F$)**; orçamento inicial de **F$ 1.000**.
+- Especificação completa: [`resumo-projeto.html`](./resumo-projeto.html).
+  **Ele é a fonte da verdade do produto.** Se uma regra mudar, atualize o HTML e avise o usuário.
+
+### Regras que não podem quebrar
+
+- Elenco: 11 titulares + 5 reservas, um por posição (GOL, LAT, ZAG, MEI, ATA).
+- 10 formações. Defesa: 3 atrás = 2 ZAG + 1 flex; 4 atrás = 2 ZAG + 2 LAT; 5 atrás = 3 ZAG + 2 LAT.
+- 3 substituições manuais por rodada; trava jogador por jogador no apito inicial.
+- Capitão dobra pontos, inclusive negativos, e não pode ser substituído depois que joga.
+- Se o capitão não jogar, o vice dobra; quem entra no lugar nunca dobra.
+- Mercado fecha no primeiro jogo da rodada; transferências ilimitadas; venda pelo preço atual.
+- Pontuação: tabela objetiva do Cartola 2026, sem scouts subjetivos.
+- Sem limite de jogadores por clube.
+- Simulação usa o mesmo motor do jogo real, em sandbox isolado.
+
+---
+
+## 3. Stack aprovada
+
+| Camada | Escolha |
+| --- | --- |
+| App | Next.js 15 (App Router) + TypeScript strict |
+| UI | Tailwind CSS + shadcn/ui + Framer Motion + TanStack Query |
+| Banco | Neon Postgres + Drizzle ORM |
+| Auth | Auth.js v5 + Discord OAuth (gate por membro do servidor) |
+| Deploy | Vercel |
+| Jobs | GitHub Actions (scraping a cada 5 min) |
+| Arquivos | Vercel Blob (escudos) |
+| Observabilidade | Sentry (free) |
+| Pacotes | npm |
+| Node | 24 (`.nvmrc`) |
+
+Não troque peças da stack sem alinhar com o usuário.
+
+---
+
+## 4. Arquitetura e princípios
+
+- **Três camadas de dados:** referência (editável), eventos brutos (imutáveis) e estado derivado (recalculável).
+- **Motor determinístico:** pontuação, validação de escalação e substituições são funções puras e testáveis.
+- **Simulação = mesmo motor**, só muda a fonte de eventos. Sandbox em branch do Neon.
+- **Nada de scout subjetivo.**
+- **Fuso:** armazene em UTC, exiba em `America/Sao_Paulo`.
+- **Dinheiro:** armazene em centavos inteiros; exiba como `F$ 1.234,5`.
+- **Validação:** Zod nas bordas (API, formulários, webhooks).
+- **Segurança:** nunca confie no cliente para escalação, preço ou pontuação; valide no servidor.
+- **Auditoria:** toda alteração de admin em dados de jogo gera registro.
+
+---
+
+## 5. Convenções
+
+- Interface, textos e documentação: **português do Brasil**.
+- Código (variáveis, funções, tipos, arquivos): **inglês**.
+- Server Components por padrão; Client Components só quando necessário.
+- TypeScript strict; evite `any` sem justificativa.
+- Datas em ISO 8601.
+- IDs opacos; nunca exponha IDs sequenciais.
+
+---
+
+## 6. Definição de pronto
+
+Uma parte só está pronta quando:
+
+1. O código funciona e os casos de borda foram considerados.
+2. As verificações disponíveis passam (`lint`, `typecheck`, `test` — quando existirem).
+3. A documentação relevante foi atualizada, incluindo o `resumo-projeto.html` se for regra de produto.
+4. Há commit e push no `main`.
+
+---
+
+## 7. Estrutura planejada do repositório
+
+```
+.
+├── AGENTS.md
+├── README.md
+├── resumo-projeto.html   # especificação do produto
+├── docs/                 # decisões e specs extras (futuro)
+├── src/                  # app Next.js (futuro)
+├── worker/               # scraper e jobs (futuro)
+└── drizzle/              # migrations (futuro)
+```
+
+Nenhuma dessas pastas de código existe ainda. Crie apenas quando começar a implementação.
