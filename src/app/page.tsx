@@ -205,7 +205,7 @@ export default async function Home({
                 ) : (
                   <span
                     title="Configure DISCORD_CLIENT_ID e DISCORD_CLIENT_SECRET no .env"
-                    className="inline-flex h-12 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-line bg-white/[0.015] px-5 text-sm font-medium text-muted"
+                    className="inline-flex h-12 cursor-not-allowed items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-line bg-white/[0.015] px-5 text-sm font-medium text-muted"
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-gold" />
                     Discord em breve

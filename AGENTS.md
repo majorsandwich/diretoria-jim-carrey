@@ -2,8 +2,8 @@
 
 Guia de trabalho para agentes de IA e pessoas que mexerem neste repositório.
 
-> **Status em 03/12/2026:** planejamento concluído, implementação **não iniciada**.
-> Não crie a aplicação Next.js, o scraper ou as migrations sem pedido explícito do usuário.
+> **Status em 03/12/2026:** fases 0, 1 e 2 entregues. O app está jogável em modo demo, com dados em memória (`src/lib/data/seed.ts`). Ainda não há banco, scraper nem rodada ao vivo com as 3 substituições manuais.
+> Não troque a fonte de dados, o login ou a persistência sem alinhar com o usuário.
 
 ---
 
@@ -82,13 +82,14 @@ Exemplos:
 | Camada | Escolha |
 | --- | --- |
 | App | Next.js 15 (App Router) + TypeScript strict |
-| UI | Tailwind CSS + shadcn/ui + Framer Motion + TanStack Query |
-| Banco | Neon Postgres + Drizzle ORM |
-| Auth | Auth.js v5 + Discord OAuth (gate por membro do servidor) |
+| UI | Tailwind CSS + componentes próprios + lucide-react |
+| Estado (demo) | React + localStorage |
+| Banco | Neon Postgres + Drizzle ORM (a implementar) |
+| Auth | OAuth Discord + cookie HMAC (Auth.js v5 é opcional) |
 | Deploy | Vercel |
-| Jobs | GitHub Actions (scraping a cada 5 min) |
-| Arquivos | Vercel Blob (escudos) |
-| Observabilidade | Sentry (free) |
+| Jobs | GitHub Actions (a implementar) |
+| Arquivos | Vercel Blob (a implementar) |
+| Testes | Vitest |
 | Pacotes | npm |
 | Node | 24 (`.nvmrc`) |
 
@@ -99,6 +100,8 @@ Não troque peças da stack sem alinhar com o usuário.
 ## 4. Arquitetura e princípios
 
 - **Três camadas de dados:** referência (editável), eventos brutos (imutáveis) e estado derivado (recalculável).
+- **Fonte de dados atual:** `src/lib/data/seed.ts` (20 clubes, 160 jogadores, 380 jogos). O domínio é puro e não depende do Next.
+- **Persistência:** ainda não conectada; o próximo passo é Neon + Drizzle.
 - **Motor determinístico:** pontuação, validação de escalação e substituições são funções puras e testáveis.
 - **Simulação = mesmo motor**, só muda a fonte de eventos. Sandbox em branch do Neon.
 - **Nada de scout subjetivo.**
@@ -140,10 +143,24 @@ Uma parte só está pronta quando:
 ├── README.md
 ├── public/
 │   └── resumo-projeto.html   # especificação do produto
-├── docs/                 # decisões e specs extras (futuro)
-├── src/                  # app Next.js (futuro)
-├── worker/               # scraper e jobs (futuro)
-└── drizzle/              # migrations (futuro)
+├── src/
+│   ├── app/                  # Next.js App Router, landing, login e painel
+│   ├── components/           # design system, shell e abas do jogo
+│   └── lib/
+│       ├── data/             # seed: clubes, jogadores, calendário
+│       └── domain/           # motor puro: formações, scouts, preços, simulação
+├── docs/                     # decisões e specs extras (futuro)
+└── worker/                   # scraper e jobs (futuro)
 ```
 
-Nenhuma dessas pastas de código existe ainda. Crie apenas quando começar a implementação.
+## 8. Comandos
+
+```bash
+npm install
+npm run dev
+npm run build
+npm test
+npm run typecheck
+```
+
+O app roda em modo demo mesmo sem `.env`: a sessão é assinada com um segredo de desenvolvimento e os dados vêm do seed em memória. Para o login real, configure as variáveis do Discord e o `AUTH_SECRET`.

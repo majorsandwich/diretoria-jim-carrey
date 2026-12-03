@@ -2,16 +2,45 @@
 
 Fantasy de futebol para ~50 amigos, com foco no Brasileirão 2027.
 
-> **Status:** planejamento concluído. Implementação ainda não iniciada.
+> **Status:** fases 0, 1 e 2 concluídas. O app está jogável em modo demonstração, com dados em memória. Persistência (Neon + Drizzle), login real via Discord, scraper e rodada ao vivo com as 3 substituições manuais são os próximos passos.
 
-## O que é
+## O que já funciona
 
-- Liga global + ligas privadas criadas por administradores.
-- Um único time vale para todas as ligas.
-- Login via Discord, restrito a membros do servidor.
-- Moeda própria: **Futereais (F$)**.
-- Substituições manuais limitadas, capitão com bônus que não transfere e mercado com valorização.
-- Modo simulação para testar rodadas inteiras antes da temporada.
+- Landing, login demo e OAuth do Discord (quando configurado).
+- Mercado com 160 jogadores, 20 clubes, busca, filtros e orçamento de F$ 1.000.
+- Escalação com 10 formações, 11 titulares + 5 reservas, capitão e vice.
+- Validação de formação, orçamento, banco, capitão e status dos jogadores.
+- Simulação determinística de rodada com scouts, capitão, substituições automáticas e valorização.
+- Ligas: ranking global, H2H e prévia de ligas privadas.
+- Admin: simulação por seed, top 10 e prévia de preços.
+- 22 testes do motor de jogo.
+
+## Como rodar
+
+```bash
+npm install
+npm run dev
+```
+
+Abra <http://localhost:3000> e clique em **Entrar no demo**.
+
+Para o login real, copie `.env.example` para `.env.local` e preencha:
+
+```env
+AUTH_SECRET=...
+DISCORD_CLIENT_ID=...
+DISCORD_CLIENT_SECRET=...
+DISCORD_GUILD_ID=...
+DISCORD_REDIRECT_URI=http://localhost:3000/api/auth/callback
+```
+
+Comandos úteis:
+
+```bash
+npm run build
+npm test
+npm run typecheck
+```
 
 ## Documento do projeto
 
@@ -19,20 +48,21 @@ A especificação completa — regras, pontuação, mercado, ligas, stack, crono
 
 **[`resumo-projeto.html`](./public/resumo-projeto.html)**
 
-Abra o arquivo no navegador. Ele é autocontido e não precisa de servidor.
+Abra o arquivo no navegador. Ele é autocontido e também é servido em `/resumo-projeto.html`.
 
 ## Stack
 
 | Camada | Escolha |
 | --- | --- |
 | App | Next.js 15 (App Router) + TypeScript |
-| UI | Tailwind CSS + shadcn/ui + Framer Motion + TanStack Query |
-| Banco | Neon Postgres + Drizzle ORM |
-| Auth | Auth.js v5 + Discord OAuth |
+| UI | Tailwind CSS + componentes próprios + lucide-react |
+| Estado (demo) | React + localStorage |
+| Banco | Neon Postgres + Drizzle ORM (próxima fase) |
+| Auth | OAuth Discord + cookie assinado com HMAC |
 | Deploy | Vercel |
-| Jobs | GitHub Actions |
-| Arquivos | Vercel Blob |
-| Observabilidade | Sentry |
+| Jobs | GitHub Actions (próxima fase) |
+| Arquivos | Vercel Blob (próxima fase) |
+| Testes | Vitest |
 
 ## Estrutura atual
 
@@ -40,17 +70,24 @@ Abra o arquivo no navegador. Ele é autocontido e não precisa de servidor.
 .
 ├── AGENTS.md
 ├── README.md
-└── public/
-    └── resumo-projeto.html
+├── public/
+│   └── resumo-projeto.html
+├── src/
+│   ├── app/                  # Next.js App Router, landing, login e painel
+│   ├── components/           # design system, shell e abas do jogo
+│   └── lib/
+│       ├── data/             # seed: clubes, jogadores, calendário
+│       └── domain/           # motor puro: formações, scouts, preços, simulação
+└── ...
 ```
 
 ## Próximos passos
 
-1. Criar o app no Discord e o bot; informar o ID do servidor.
-2. Definir os 2-3 administradores.
-3. Confirmar a tabela de pontuação e a fórmula de preço.
-4. Escolher o domínio.
-5. Iniciar a fase 0: fundação, login e deploy.
+1. Persistência com Neon + Drizzle e migrations.
+2. Scraper de scouts com snapshots brutos e correção no admin.
+3. Rodada ao vivo com trava por jogo e as 3 substituições manuais na interface.
+4. Bot do Discord: lembretes, ranking, resultados e comandos.
+5. Deploy na Vercel e beta fechado com os amigos.
 
 ## Antes de mexer
 

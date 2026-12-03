@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   Coins,
-  Construction,
   LayoutDashboard,
   LogOut,
   PlayCircle,
@@ -19,9 +18,15 @@ import {
   Wallet,
 } from "lucide-react";
 import type { Session } from "@/lib/session-types";
-import { formatFutereais, initials } from "@/lib/utils";
+import { PLAYERS_BY_ID } from "@/lib/data/seed";
+import { cn, formatFutereais, formatNumber, initials } from "@/lib/utils";
 import { Badge, Card, SectionLabel, Stat } from "@/components/ui";
-import { cn } from "@/lib/utils";
+import { useGame } from "@/components/game/game-provider";
+import { MarketTab } from "@/components/game/market-tab";
+import { SquadTab } from "@/components/game/squad-tab";
+import { RoundTab } from "@/components/game/round-tab";
+import { LeaguesTab } from "@/components/game/leagues-tab";
+import { AdminTab } from "@/components/game/admin-tab";
 
 const tabs = [
   { key: "overview", label: "Visão geral", short: "Início", icon: LayoutDashboard },
@@ -33,37 +38,6 @@ const tabs = [
 ] as const;
 
 type TabKey = (typeof tabs)[number]["key"];
-
-const placeholders: Record<
-  Exclude<TabKey, "overview">,
-  { title: string; text: string; bullets: string[] }
-> = {
-  market: {
-    title: "Mercado",
-    text: "Filtre por posição, compare jogadores e monte seu elenco com F$ 1.000.",
-    bullets: ["Busca e filtros por posição", "Comparação lado a lado", "Gráfico de valorização"],
-  },
-  squad: {
-    title: "Escalação",
-    text: "Escolha a formação, os 11 titulares, os 5 reservas e o capitão.",
-    bullets: ["10 formações validadas", "3 substituições por rodada", "Capitão e vice"],
-  },
-  round: {
-    title: "Rodada",
-    text: "Simule a rodada, veja a pontuação e as substituições automáticas.",
-    bullets: ["Pontuação por scout", "Trava jogador por jogador", "Variação de preços"],
-  },
-  leagues: {
-    title: "Ligas",
-    text: "Liga global, ligas privadas, H2H, playoffs e mata-mata.",
-    bullets: ["Ranking geral", "Confrontos diretos", "Convites e permissões"],
-  },
-  admin: {
-    title: "Admin",
-    text: "Controle a base, rode simulações e acompanhe a auditoria.",
-    bullets: ["Rodadas e scouts", "Preços e mercado", "Simulação com seed"],
-  },
-};
 
 export function AppShell({ session }: { session: Session }) {
   const [tab, setTab] = useState<TabKey>("overview");
@@ -173,11 +147,12 @@ export function AppShell({ session }: { session: Session }) {
           </header>
 
           <main className="flex-1 p-4 pb-24 sm:p-6 lg:pb-8">
-            {tab === "overview" ? (
-              <Overview name={session.name} onNavigate={setTab} />
-            ) : (
-              <Placeholder tab={tab} />
-            )}
+            {tab === "overview" ? <Overview name={session.name} onNavigate={setTab} /> : null}
+            {tab === "market" ? <MarketTab /> : null}
+            {tab === "squad" ? <SquadTab onSimulated={() => setTab("round")} /> : null}
+            {tab === "round" ? <RoundTab onGoToSquad={() => setTab("squad")} /> : null}
+            {tab === "leagues" ? <LeaguesTab /> : null}
+            {tab === "admin" ? <AdminTab /> : null}
           </main>
         </div>
       </div>
@@ -215,6 +190,11 @@ function Overview({
   name: string;
   onNavigate: (tab: TabKey) => void;
 }) {
+  const { squad, filledCount, remaining, spent, isValid, isComplete, roundResult } = useGame();
+  const captain = squad.captainId ? PLAYERS_BY_ID[squad.captainId] : null;
+  const vice = squad.viceCaptainId ? PLAYERS_BY_ID[squad.viceCaptainId] : null;
+  const total = roundResult?.settlement.total;
+
   return (
     <div className="animate-fade-up space-y-5">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -224,20 +204,29 @@ function Overview({
             Boa, {name.split(" ")[0]}.
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-            O Brasileirão 2027 ainda não começou. Aproveite para montar o time, testar
-            formações e simular a primeira rodada.
+            O Brasileirão 2027 ainda não começou. Monte o time, teste formações e simule a
+            primeira rodada com o mesmo motor da temporada.
           </p>
         </div>
-        <Badge tone="lime" className="w-fit">
-          <Sparkles className="h-3 w-3" /> Fase 0 concluída
+        <Badge tone={isValid ? "lime" : "gold"} className="w-fit">
+          <Sparkles className="h-3 w-3" /> {isValid ? "Time pronto" : "Time em montagem"}
         </Badge>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <Stat label="Orçamento" value={formatFutereais(1000)} hint="Futereais disponíveis" accent />
-        <Stat label="Elenco" value="0 / 16" hint="11 titulares + 5 reservas" />
+        <Stat
+          label="Orçamento"
+          value={formatFutereais(remaining)}
+          hint={`${formatFutereais(spent)} gastos`}
+          accent
+        />
+        <Stat label="Elenco" value={`${filledCount} / 16`} hint="11 titulares + 5 reservas" />
         <Stat label="Rodada" value="1 / 38" hint="Temporada 2027" />
-        <Stat label="Patrimônio" value={formatFutereais(1000)} hint="Valor do elenco + caixa" />
+        <Stat
+          label="Pontos"
+          value={total !== undefined ? formatNumber(total, 1) : "—"}
+          hint={roundResult ? `seed ${roundResult.seed}` : "simule a rodada 1"}
+        />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-[1.35fr_0.65fr]">
@@ -246,21 +235,29 @@ function Overview({
           <div className="relative">
             <div className="flex items-center gap-2">
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-lime/10 text-lime">
-                <Swords className="h-4 w-4" />
+                {roundResult ? <TrendingUp className="h-4 w-4" /> : <Swords className="h-4 w-4" />}
               </span>
-              <h2 className="font-display text-lg font-bold">Seu primeiro time começa aqui</h2>
+              <h2 className="font-display text-lg font-bold">
+                {roundResult
+                  ? `Rodada 1: ${formatNumber(roundResult.settlement.total, 1)} pontos`
+                  : "Seu primeiro time começa aqui"}
+              </h2>
             </div>
+
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
-              São 11 titulares e 5 reservas, um por posição, com F$ 1.000. Escolha uma das
-              10 formações, defina o capitão e o vice — e deixe o resto com o motor de pontuação.
+              {roundResult
+                ? `A simulação usou a seed ${roundResult.seed}, com ${roundResult.matches.length} jogos e ${roundResult.settlement.autoSubstitutions.length} substituições automáticas. Veja os scouts e a valorização.`
+                : "São 11 titulares e 5 reservas, um por posição, com F$ 1.000. Escolha uma das 10 formações, defina o capitão e o vice — e deixe o resto com o motor de pontuação."}
             </p>
+
             <div className="mt-5 flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => onNavigate("squad")}
+                onClick={() => onNavigate(roundResult ? "round" : "squad")}
                 className="inline-flex h-10 items-center gap-2 rounded-xl bg-lime px-4 text-xs font-semibold text-bg transition hover:bg-[#c9ff6a]"
               >
-                Montar elenco <ArrowRight className="h-3.5 w-3.5" />
+                {roundResult ? "Ver rodada" : "Montar elenco"}{" "}
+                <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
@@ -274,35 +271,63 @@ function Overview({
         </Card>
 
         <Card className="p-5">
-          <p className="field-label">Próximos passos</p>
-          <div className="mt-3 space-y-3">
-            {[
-              { icon: Construction, title: "Motor de jogo", text: "Formações, scouts e capitão" },
-              { icon: Coins, title: "Mercado", text: "Elenco, preços e valorização" },
-              { icon: TrendingUp, title: "Rodada", text: "Simulação e pontuação ao vivo" },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.title} className="flex items-start gap-3">
-                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md border border-line bg-white/[0.02] text-muted">
-                    <Icon className="h-3.5 w-3.5" />
-                  </span>
-                  <div>
-                    <p className="text-xs font-semibold text-ink-soft">{item.title}</p>
-                    <p className="text-[11px] text-muted">{item.text}</p>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="flex items-center justify-between">
+            <p className="field-label">Seu time</p>
+            <Badge tone={isComplete ? (isValid ? "lime" : "gold") : "default"}>
+              {squad.formation}
+            </Badge>
+          </div>
+
+          <div className="mt-3 space-y-2.5 text-[11px]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted">Capitão</span>
+              <span className="truncate font-medium text-ink-soft">
+                {captain?.name ?? "não definido"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted">Vice</span>
+              <span className="truncate font-medium text-ink-soft">
+                {vice?.name ?? "não definido"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted">Elenco</span>
+              <span className="font-mono text-ink-soft">{filledCount} / 16</span>
+            </div>
+          </div>
+
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/5">
+            <div
+              className="h-full rounded-full bg-lime transition-all duration-500"
+              style={{ width: `${Math.min(100, (spent / 1000) * 100)}%` }}
+            />
+          </div>
+
+          <div className="mt-2 flex items-center justify-between text-[10px] text-muted">
+            <span>{formatFutereais(spent)}</span>
+            <span>{formatFutereais(remaining)} livres</span>
           </div>
         </Card>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
         {[
-          { icon: ShieldCheck, title: "Regras fechadas", text: "10 formações, 3 subs e capitão travado." },
-          { icon: Users, title: "Para 50 amigos", text: "Liga global + privadas no mesmo time." },
-          { icon: Wallet, title: "Mercado vivo", text: "Preço muda por desempenho e procura." },
+          {
+            icon: ShieldCheck,
+            title: "Regras fechadas",
+            text: "10 formações, 3 subs e capitão travado.",
+          },
+          {
+            icon: Users,
+            title: "Para 50 amigos",
+            text: "Liga global + privadas no mesmo time.",
+          },
+          {
+            icon: Wallet,
+            title: "Mercado vivo",
+            text: "Preço muda por desempenho e procura.",
+          },
         ].map((item) => {
           const Icon = item.icon;
           return (
@@ -314,48 +339,6 @@ function Overview({
           );
         })}
       </div>
-    </div>
-  );
-}
-
-function Placeholder({ tab }: { tab: Exclude<TabKey, "overview"> }) {
-  const data = placeholders[tab];
-
-  return (
-    <div className="animate-fade-up">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <SectionLabel>{data.title}</SectionLabel>
-          <h1 className="font-display text-3xl font-extrabold tracking-[-0.035em]">
-            {data.title}
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">{data.text}</p>
-        </div>
-        <Badge tone="gold" className="w-fit">
-          <Construction className="h-3 w-3" /> Em construção
-        </Badge>
-      </div>
-
-      <Card className="mt-6 flex min-h-[360px] flex-col items-center justify-center p-8 text-center">
-        <div className="grid h-14 w-14 place-items-center rounded-2xl border border-line bg-white/[0.02] text-lime">
-          <Construction className="h-6 w-6" />
-        </div>
-        <h2 className="mt-5 font-display text-xl font-bold">Esta tela chega na fase 2</h2>
-        <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">
-          A fundação, o login e o design system já estão prontos. O próximo passo é o motor
-          de jogo e a interface jogável.
-        </p>
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
-          {data.bullets.map((bullet) => (
-            <span
-              key={bullet}
-              className="rounded-full border border-line-strong bg-white/[0.02] px-3 py-1 text-[10.5px] text-ink-soft"
-            >
-              {bullet}
-            </span>
-          ))}
-        </div>
-      </Card>
     </div>
   );
 }
