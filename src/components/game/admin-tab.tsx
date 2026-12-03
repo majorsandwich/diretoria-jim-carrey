@@ -150,7 +150,7 @@ export function AdminTab() {
               .map((item) => (
                 <div
                   key={item.round}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-line bg-white/[0.02] px-2.5 py-2 text-[10.5px]"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-line bg-ink/[0.03] px-2.5 py-2 text-[10.5px]"
                 >
                   <span className="text-muted">R{item.round}</span>
                   <span className="font-mono text-lime">
@@ -221,7 +221,7 @@ export function AdminTab() {
 
       {!result ? (
         <Card className="flex min-h-[260px] flex-col items-center justify-center p-8 text-center">
-          <div className="grid h-12 w-12 place-items-center rounded-xl border border-line bg-white/[0.02] text-lime">
+          <div className="grid h-12 w-12 place-items-center rounded-xl border border-line bg-ink/[0.03] text-lime">
             <Database className="h-5 w-5" />
           </div>
           <p className="mt-4 font-display text-lg font-bold">Nenhuma simulação rodada</p>
@@ -258,7 +258,7 @@ export function AdminTab() {
                   return (
                     <div
                       key={entry.player.id}
-                      className="flex items-center gap-3 rounded-lg border border-line bg-white/[0.02] px-2.5 py-2"
+                      className="flex items-center gap-3 rounded-lg border border-line bg-ink/[0.03] px-2.5 py-2"
                     >
                       <span className="w-4 font-mono text-[9px] text-muted">{index + 1}</span>
                       <div className="min-w-0 flex-1">
@@ -298,7 +298,7 @@ export function AdminTab() {
                   return (
                     <div
                       key={entry.player.id}
-                      className="rounded-lg border border-line bg-white/[0.02] px-2.5 py-2"
+                      className="rounded-lg border border-line bg-ink/[0.03] px-2.5 py-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <p className="truncate text-[10.5px] font-medium">{entry.player.name}</p>

@@ -5,6 +5,32 @@
 @layer base {
   :root {
     color-scheme: dark;
+    --c-bg: 10 15 12;
+    --c-surface: 17 26 20;
+    --c-surface-2: 21 32 26;
+    --c-ink: 233 240 234;
+    --c-ink-soft: 198 212 201;
+    --c-muted: 141 160 149;
+    --c-lime: 184 242 76;
+    --c-gold: 255 211 77;
+    --c-danger: 255 122 122;
+    --c-line: rgba(233, 240, 234, 0.09);
+    --c-line-strong: rgba(233, 240, 234, 0.18);
+  }
+
+  html.light {
+    color-scheme: light;
+    --c-bg: 246 243 235;
+    --c-surface: 252 250 244;
+    --c-surface-2: 239 235 224;
+    --c-ink: 18 30 24;
+    --c-ink-soft: 45 61 51;
+    --c-muted: 104 120 109;
+    --c-lime: 78 138 18;
+    --c-gold: 161 116 6;
+    --c-danger: 190 50 50;
+    --c-line: rgba(18, 30, 24, 0.12);
+    --c-line-strong: rgba(18, 30, 24, 0.22);
   }
 
   html {
@@ -14,9 +40,9 @@
   body {
     @apply bg-bg text-ink font-body antialiased;
     background-image:
-      radial-gradient(900px 600px at 8% -8%, rgba(184, 242, 76, 0.1), transparent 60%),
-      radial-gradient(800px 600px at 100% 8%, rgba(255, 211, 77, 0.06), transparent 55%),
-      radial-gradient(700px 700px at 60% 110%, rgba(184, 242, 76, 0.05), transparent 60%);
+      radial-gradient(900px 600px at 8% -8%, rgb(var(--c-lime) / 0.1), transparent 60%),
+      radial-gradient(800px 600px at 100% 8%, rgb(var(--c-gold) / 0.06), transparent 55%),
+      radial-gradient(700px 700px at 60% 110%, rgb(var(--c-lime) / 0.05), transparent 60%);
     background-attachment: fixed;
   }
 
@@ -26,7 +52,7 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(141, 160, 149, 0.35) transparent;
+    scrollbar-color: rgb(var(--c-muted) / 0.35) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -35,7 +61,7 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background: rgba(141, 160, 149, 0.28);
+    background: rgb(var(--c-muted) / 0.28);
     border-radius: 999px;
   }
 }
@@ -61,8 +87,8 @@
 
   .grid-lines {
     background-image:
-      linear-gradient(rgba(233, 240, 234, 0.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(233, 240, 234, 0.045) 1px, transparent 1px);
+      linear-gradient(rgb(var(--c-ink) / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--c-ink) / 0.045) 1px, transparent 1px);
     background-size: 48px 48px;
     mask-image: radial-gradient(circle at 50% 30%, black, transparent 78%);
   }

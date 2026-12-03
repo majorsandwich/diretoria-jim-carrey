@@ -6,10 +6,10 @@ type ButtonSize = "sm" | "md" | "lg";
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    "bg-lime text-[#0A0F0C] hover:bg-[#c9ff6a] active:bg-[#a9e33f] shadow-[0_10px_30px_-14px_rgba(184,242,76,0.8)]",
+    "bg-lime text-bg hover:bg-[#c9ff6a] active:bg-[#a9e33f] shadow-[0_10px_30px_-14px_rgba(184,242,76,0.8)]",
   secondary:
-    "border border-line-strong bg-white/[0.03] text-ink hover:border-lime/40 hover:bg-white/[0.06]",
-  ghost: "text-muted hover:bg-white/[0.05] hover:text-ink",
+    "border border-line-strong bg-ink/[0.03] text-ink hover:border-lime/40 hover:bg-ink/[0.06]",
+  ghost: "text-muted hover:bg-ink/[0.05] hover:text-ink",
   danger: "border border-danger/30 bg-danger/10 text-danger hover:bg-danger/15",
 };
 
@@ -51,7 +51,7 @@ export function Badge({
   className?: string;
 }) {
   const tones = {
-    default: "border-line-strong bg-white/[0.03] text-ink-soft",
+    default: "border-line-strong bg-ink/[0.03] text-ink-soft",
     lime: "border-lime/30 bg-lime/10 text-lime",
     gold: "border-gold/30 bg-gold/10 text-gold",
     danger: "border-danger/30 bg-danger/10 text-danger",
@@ -90,7 +90,7 @@ export function Stat({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-line bg-white/[0.02] p-4",
+        "rounded-2xl border border-line bg-ink/[0.03] p-4",
         accent && "border-lime/25 bg-lime/[0.045]",
         className,
       )}

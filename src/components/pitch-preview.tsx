@@ -50,7 +50,7 @@ export function PitchPreview({ className }: { className?: string }) {
                 <span className="block font-display text-[11px] font-bold leading-none text-white">
                   {chip.number}
                 </span>
-                <span className="mt-1 block text-[7px] uppercase tracking-[0.12em] text-muted">
+                <span className="mt-1 block text-[7px] uppercase tracking-[0.12em] text-[#9DB0A3]">
                   {chip.position}
                 </span>
                 {chip.captain ? (

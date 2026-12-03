@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { PitchPreview } from "@/components/pitch-preview";
 import { Badge, Card, SectionLabel } from "@/components/ui";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { getSession } from "@/lib/session";
 
 const errorMessages: Record<string, string> = {
@@ -123,6 +124,7 @@ export default async function Home({
           </nav>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Badge tone="gold" className="hidden sm:inline-flex">
               Beta fechado
             </Badge>
@@ -195,7 +197,7 @@ export default async function Home({
                 {discordReady ? (
                   <a
                     href="/api/auth/discord"
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-white/[0.03] px-5 text-sm font-medium text-ink transition hover:border-lime/40"
+                    className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-ink/[0.03] px-5 text-sm font-medium text-ink transition hover:border-lime/40"
                   >
                     <span className="grid h-5 w-5 place-items-center rounded-full bg-[#5865F2] text-[10px] font-bold text-white">
                       D
@@ -205,7 +207,7 @@ export default async function Home({
                 ) : (
                   <span
                     title="Configure DISCORD_CLIENT_ID e DISCORD_CLIENT_SECRET no .env"
-                    className="inline-flex h-12 cursor-not-allowed items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-line bg-white/[0.015] px-5 text-sm font-medium text-muted"
+                    className="inline-flex h-12 cursor-not-allowed items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-line bg-ink/[0.02] px-5 text-sm font-medium text-muted"
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-gold" />
                     Discord em breve

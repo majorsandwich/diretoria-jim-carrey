@@ -20,6 +20,7 @@ import {
 import type { Session } from "@/lib/session-types";
 import { PLAYERS_BY_ID } from "@/lib/data/seed";
 import { cn, formatFutereais, formatNumber, initials } from "@/lib/utils";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge, Card, SectionLabel, Stat } from "@/components/ui";
 import { useGame } from "@/components/game/game-provider";
 import { MarketTab } from "@/components/game/market-tab";
@@ -73,7 +74,7 @@ export function AppShell({ session }: { session: Session }) {
                     "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition",
                     active
                       ? "bg-lime/10 text-ink"
-                      : "text-muted hover:bg-white/[0.04] hover:text-ink",
+                      : "text-muted hover:bg-ink/[0.05] hover:text-ink",
                   )}
                 >
                   <Icon className={cn("h-4 w-4", active ? "text-lime" : "text-muted")} />
@@ -85,7 +86,7 @@ export function AppShell({ session }: { session: Session }) {
           </nav>
 
           <div className="border-t border-line p-3">
-            <div className="rounded-xl border border-line bg-white/[0.02] p-3">
+            <div className="rounded-xl border border-line bg-ink/[0.03] p-3">
               <div className="flex items-center gap-2.5">
                 <div className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface text-[10px] font-bold">
                   {session.avatar ? (
@@ -129,6 +130,7 @@ export function AppShell({ session }: { session: Session }) {
             </div>
 
             <div className="flex items-center gap-2.5">
+              <ThemeToggle />
               <Badge tone={session.demo ? "gold" : "lime"}>
                 {session.demo ? "Demo" : "Discord"}
               </Badge>
@@ -304,7 +306,7 @@ function Overview({
             </div>
           </div>
 
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/5">
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/10">
             <div
               className="h-full rounded-full bg-lime transition-all duration-500"
               style={{ width: `${Math.min(100, (squadValue / Math.max(1, patrimony)) * 100)}%` }}
@@ -360,7 +362,7 @@ function Overview({
               .map((item) => (
                 <div
                   key={item.round}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-line bg-white/[0.02] px-2.5 py-2 text-[11px]"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-line bg-ink/[0.03] px-2.5 py-2 text-[11px]"
                 >
                   <span className="text-muted">Rodada {item.round}</span>
                   <span className="font-mono text-lime">

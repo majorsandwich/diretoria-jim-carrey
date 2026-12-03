@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
-  Coins,
   Filter,
   PiggyBank,
   Plus,
@@ -25,10 +24,12 @@ import {
   getRoundWindows,
 } from "@/lib/data/schedule";
 import { FORMATIONS, FORMATION_IDS } from "@/lib/domain/formations";
-import { BENCH_SLOTS, formationSlots, slotRows, type Slot } from "@/lib/domain/slots";
+import { BENCH_SLOTS, formationSlots, type Slot } from "@/lib/domain/slots";
 import type { Player, PlayerStatus } from "@/lib/domain/types";
 import { cn, formatFutereais, formatKickoff } from "@/lib/utils";
 import { useGame } from "./game-provider";
+import { Kit } from "./kit";
+import { BenchCard, PitchBoard } from "./pitch-board";
 import { Crest, StatusBadge } from "./player-card";
 
 type Area = "starters" | "bench";
@@ -37,6 +38,12 @@ type PickerState = {
   area: Area;
   index: number;
   slot: Slot;
+};
+
+type SelectedPlayer = {
+  area: Area;
+  index: number;
+  playerId: string;
 };
 
 type SortValue = "price-desc" | "price-asc" | "average" | "total" | "last" | "scout";
@@ -117,15 +124,15 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
     resetRound,
     seed,
     setSeed,
-    priceOf,
   } = useGame();
 
   const [picker, setPicker] = useState<PickerState | null>(null);
+  const [selected, setSelected] = useState<SelectedPlayer | null>(null);
   const closePicker = useCallback(() => setPicker(null), []);
-  const rows = useMemo(() => slotRows(squad.formation), [squad.formation]);
   const errors = issues.filter((issue) => issue.severity === "error");
   const warnings = issues.filter((issue) => issue.severity === "warning");
   const benchFilled = squad.bench.filter(Boolean).length;
+  const selectedPlayer = selected ? PLAYERS_BY_ID[selected.playerId] : null;
 
   const handleStart = () => {
     if (startRound(seed)) onStarted();
@@ -140,8 +147,8 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
             Monte o time. Escolha o capitão.
           </h1>
           <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
-            Clique em uma vaga para escolher o jogador. A formação fica dentro do campo,
-            cada card mostra o horário do jogo e o capitão/vice são definidos ali mesmo.
+            Clique em um jogador para definir capitão, 2º capitão ou remover. Clique em uma
+            vaga vazia para contratar. Cada card mostra o clube, o confronto e o horário.
           </p>
         </div>
 
@@ -157,8 +164,8 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.45fr_0.55fr]">
-        <div className="space-y-3">
-          <Card className="mx-auto w-full max-w-[660px] overflow-hidden p-0">
+        <div className="min-w-0 space-y-3">
+          <Card className="min-w-0 overflow-hidden p-0">
             <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
               <div className="flex items-center gap-2">
                 <Shield className="h-4 w-4 text-lime" />
@@ -183,7 +190,7 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
                       "h-8 shrink-0 rounded-md border px-2.5 font-mono text-[10.5px] font-semibold transition",
                       squad.formation === formation
                         ? "border-lime/40 bg-lime/10 text-lime"
-                        : "border-line bg-white/[0.02] text-muted hover:text-ink",
+                        : "border-line bg-ink/[0.04] text-muted hover:text-ink",
                     )}
                   >
                     {formation}
@@ -192,55 +199,22 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
               </div>
             </div>
 
-            <div className="relative overflow-hidden p-3 pitch-bg sm:p-5">
-              <div className="pointer-events-none absolute inset-3 rounded-xl border border-white/10" />
-              <div className="pointer-events-none absolute left-3 right-3 top-1/2 h-px bg-white/10" />
-              <div className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10" />
-              <div className="pointer-events-none absolute left-1/2 top-3 h-[12%] w-[46%] -translate-x-1/2 rounded-b-lg border border-t-0 border-white/10" />
-              <div className="pointer-events-none absolute bottom-3 left-1/2 h-[12%] w-[46%] -translate-x-1/2 rounded-t-lg border border-b-0 border-white/10" />
-
-              <div className="relative z-10 flex aspect-[4/5] max-h-[700px] flex-col justify-around gap-2">
-                <PitchRow
-                  entries={rows.attack}
-                  squad={squad}
-                  round={seasonRound}
-                  priceOf={priceOf}
-                  onOpen={setPicker}
-                  onRemove={removePlayer}
-                  onCaptain={setCaptain}
-                  onVice={setVice}
-                />
-                <PitchRow
-                  entries={rows.midfield}
-                  squad={squad}
-                  round={seasonRound}
-                  priceOf={priceOf}
-                  onOpen={setPicker}
-                  onRemove={removePlayer}
-                  onCaptain={setCaptain}
-                  onVice={setVice}
-                />
-                <PitchRow
-                  entries={rows.defense}
-                  squad={squad}
-                  round={seasonRound}
-                  priceOf={priceOf}
-                  onOpen={setPicker}
-                  onRemove={removePlayer}
-                  onCaptain={setCaptain}
-                  onVice={setVice}
-                />
-                <PitchRow
-                  entries={rows.goalkeeper}
-                  squad={squad}
-                  round={seasonRound}
-                  priceOf={priceOf}
-                  onOpen={setPicker}
-                  onRemove={removePlayer}
-                  onCaptain={setCaptain}
-                  onVice={setVice}
-                />
-              </div>
+            <div className="p-3 sm:p-4">
+              <PitchBoard
+                formation={squad.formation}
+                starters={squad.starters}
+                round={seasonRound}
+                mode="squad"
+                captainId={squad.captainId}
+                secondCaptainId={squad.viceCaptainId}
+                selectedPlayerId={selected?.playerId ?? null}
+                onPlayerClick={(playerId, index) =>
+                  setSelected({ area: "starters", index, playerId })
+                }
+                onEmptyClick={(index, slot) =>
+                  setPicker({ area: "starters", index, slot })
+                }
+              />
             </div>
           </Card>
 
@@ -255,29 +229,99 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
               <Badge tone={benchFilled === 5 ? "lime" : "default"}>{benchFilled} / 5</Badge>
             </div>
 
-            <div className="mt-2 flex justify-center gap-1.5 sm:gap-3">
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:gap-3 sm:overflow-x-auto sm:pb-1">
               {BENCH_SLOTS.map((slot, index) => {
                 const id = squad.bench[index];
                 const player = id ? PLAYERS_BY_ID[id] : null;
+
+                if (!player) {
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      onClick={() => setPicker({ area: "bench", index, slot })}
+                      className="flex min-h-[96px] w-full shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line bg-ink/[0.03] p-2 text-center transition hover:border-lime/40 sm:w-[132px]"
+                    >
+                      <Plus className="h-4 w-4 text-muted" />
+                      <span className="text-[9px] uppercase tracking-wide text-muted">
+                        {slot.label}
+                      </span>
+                    </button>
+                  );
+                }
+
                 return (
-                  <SlotCard
+                  <BenchCard
                     key={slot.id}
-                    entry={{ slot, index }}
-                    area="bench"
                     player={player}
-                    price={player ? priceOf(player.id) : 0}
                     round={seasonRound}
-                    isCaptain={false}
-                    isVice={false}
-                    onOpen={setPicker}
-                    onRemove={removePlayer}
-                    onCaptain={setCaptain}
-                    onVice={setVice}
+                    mode="squad"
+                    locked={false}
+                    points={0}
+                    pending={false}
+                    selected={
+                      selected?.area === "bench" && selected.index === index
+                    }
+                    onClick={() =>
+                      setSelected({ area: "bench", index, playerId: player.id })
+                    }
                   />
                 );
               })}
             </div>
           </Card>
+
+          {selectedPlayer && selected ? (
+            <Card className="flex flex-col gap-2 border-gold/30 bg-gold/[0.045] p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2.5">
+                <Kit clubId={selectedPlayer.clubId} size="md" />
+                <div>
+                  <p className="text-sm font-semibold">{selectedPlayer.name}</p>
+                  <p className="text-[10px] text-muted">
+                    {CLUBS_BY_ID[selectedPlayer.clubId]?.name} · {selectedPlayer.position} ·{" "}
+                    {selected.area === "starters" ? "titular" : "reserva"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  size="sm"
+                  variant={squad.captainId === selectedPlayer.id ? "primary" : "secondary"}
+                  disabled={selected.area !== "starters"}
+                  onClick={() => setCaptain(selectedPlayer.id)}
+                >
+                  Capitão
+                </Button>
+                <Button
+                  size="sm"
+                  variant={
+                    squad.viceCaptainId === selectedPlayer.id ? "primary" : "secondary"
+                  }
+                  disabled={
+                    selected.area !== "starters" ||
+                    squad.captainId === selectedPlayer.id
+                  }
+                  onClick={() => setVice(selectedPlayer.id)}
+                >
+                  2º capitão
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => {
+                    removePlayer(selected.area, selected.index);
+                    setSelected(null);
+                  }}
+                >
+                  Remover
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setSelected(null)}>
+                  Fechar
+                </Button>
+              </div>
+            </Card>
+          ) : null}
 
           <Card className="p-4">
             <div className="flex items-center justify-between">
@@ -294,7 +338,7 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
               {getRoundWindows(seasonRound).map((window, index) => (
                 <div
                   key={window.kickoff}
-                  className="rounded-lg border border-line bg-white/[0.02] px-3 py-2.5"
+                  className="rounded-lg border border-line bg-ink/[0.03] px-3 py-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-mono text-[11px] text-lime">
@@ -328,13 +372,13 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
             </div>
 
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <div className="rounded-lg border border-line bg-white/[0.02] p-2.5">
+              <div className="rounded-lg border border-line bg-ink/[0.03] p-2.5">
                 <p className="text-[9px] uppercase tracking-wide text-muted">Caixa</p>
                 <p className="mt-1 font-display text-lg font-extrabold text-lime">
                   {formatFutereais(cash)}
                 </p>
               </div>
-              <div className="rounded-lg border border-line bg-white/[0.02] p-2.5">
+              <div className="rounded-lg border border-line bg-ink/[0.03] p-2.5">
                 <p className="text-[9px] uppercase tracking-wide text-muted">Elenco</p>
                 <p className="mt-1 font-display text-lg font-extrabold">
                   {formatFutereais(squadValue)}
@@ -349,7 +393,7 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
               </p>
             </div>
 
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/5">
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/10">
               <div
                 className="h-full rounded-full bg-lime transition-all duration-500"
                 style={{
@@ -363,24 +407,26 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
           </Card>
 
           <Card className="p-4">
-            <p className="field-label">Capitão e vice</p>
+            <p className="field-label">Capitão e 2º capitão</p>
             <div className="mt-2 space-y-2 text-[12px]">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted">Capitão (×2)</span>
                 <span className="truncate font-medium text-gold">
-                  {squad.captainId ? PLAYERS_BY_ID[squad.captainId]?.name : "toque em C"}
+                  {squad.captainId ? PLAYERS_BY_ID[squad.captainId]?.name : "selecione no campo"}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-muted">Vice</span>
+                <span className="text-muted">2º capitão</span>
                 <span className="truncate font-medium text-ink-soft">
-                  {squad.viceCaptainId ? PLAYERS_BY_ID[squad.viceCaptainId]?.name : "toque em V"}
+                  {squad.viceCaptainId
+                    ? PLAYERS_BY_ID[squad.viceCaptainId]?.name
+                    : "selecione no campo"}
                 </span>
               </div>
             </div>
             <p className="mt-2 text-[10px] leading-relaxed text-muted">
-              O capitão que entra em campo fica travado. Se não jogar, o vice dobra. Quem
-              entrar no lugar nunca herda o ×2.
+              O capitão que entra em campo fica travado. Se não jogar, o 2º capitão dobra.
+              Quem entrar no lugar nunca herda o ×2.
             </p>
           </Card>
 
@@ -402,7 +448,9 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
               ) : null}
 
               {isComplete && (!squad.captainId || !squad.viceCaptainId) ? (
-                <p className="text-gold">Defina o capitão e o vice no campinho.</p>
+                <p className="text-gold">
+                  Defina o capitão e o 2º capitão clicando nos jogadores.
+                </p>
               ) : null}
 
               {errors.map((issue) => (
@@ -500,165 +548,8 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
       </div>
 
       {picker ? (
-        <PlayerPicker
-          picker={picker}
-          round={seasonRound}
-          onClose={closePicker}
-        />
+        <PlayerPicker picker={picker} round={seasonRound} onClose={closePicker} />
       ) : null}
-    </div>
-  );
-}
-
-function PitchRow({
-  entries,
-  squad,
-  round,
-  priceOf,
-  onOpen,
-  onRemove,
-  onCaptain,
-  onVice,
-}: {
-  entries: Array<{ slot: Slot; index: number }>;
-  squad: ReturnType<typeof useGame>["squad"];
-  round: number;
-  priceOf: (id: string) => number;
-  onOpen: (picker: PickerState) => void;
-  onRemove: (area: Area, index: number) => void;
-  onCaptain: (id: string) => void;
-  onVice: (id: string) => void;
-}) {
-  if (entries.length === 0) return null;
-
-  return (
-    <div className="flex items-center justify-center gap-1.5 sm:gap-3">
-      {entries.map((entry) => {
-        const id = squad.starters[entry.index];
-        const player = id ? PLAYERS_BY_ID[id] : null;
-
-        return (
-          <SlotCard
-            key={entry.slot.id}
-            entry={entry}
-            area="starters"
-            player={player}
-            price={player ? priceOf(player.id) : 0}
-            round={round}
-            isCaptain={Boolean(id && id === squad.captainId)}
-            isVice={Boolean(id && id === squad.viceCaptainId)}
-            onOpen={onOpen}
-            onRemove={onRemove}
-            onCaptain={onCaptain}
-            onVice={onVice}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
-function SlotCard({
-  entry,
-  area,
-  player,
-  price,
-  round,
-  isCaptain,
-  isVice,
-  onOpen,
-  onRemove,
-  onCaptain,
-  onVice,
-}: {
-  entry: { slot: Slot; index: number };
-  area: Area;
-  player: Player | null;
-  price: number;
-  round: number;
-  isCaptain: boolean;
-  isVice: boolean;
-  onOpen: (picker: PickerState) => void;
-  onRemove: (area: Area, index: number) => void;
-  onCaptain: (id: string) => void;
-  onVice: (id: string) => void;
-}) {
-  const club = player ? CLUBS_BY_ID[player.clubId] : null;
-  const fixture = player ? getPlayerFixture(player.id, round) : null;
-
-  if (!player) {
-    return (
-      <button
-        type="button"
-        onClick={() => onOpen({ area, index: entry.index, slot: entry.slot })}
-        className="group flex min-h-[78px] w-[54px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/20 bg-black/20 p-1 text-center transition hover:border-lime/50 hover:bg-lime/5 sm:w-[86px]"
-      >
-        <Plus className="h-4 w-4 text-muted transition group-hover:text-lime" />
-        <span className="text-[8px] uppercase tracking-[0.1em] text-muted">
-          {entry.slot.label}
-        </span>
-      </button>
-    );
-  }
-
-  return (
-    <div
-      className={cn(
-        "relative flex min-h-[78px] w-[54px] shrink-0 flex-col rounded-lg border bg-[#080d0a]/95 p-1.5 text-center shadow-lg sm:w-[86px]",
-        isCaptain
-          ? "border-gold/70 shadow-[0_0_0_1px_rgba(255,211,77,0.2)]"
-          : isVice
-            ? "border-white/35"
-            : "border-white/20",
-      )}
-    >
-      <p className="truncate text-[9px] font-semibold leading-tight text-ink sm:text-[11px]">
-        {player.name}
-      </p>
-      <p className="truncate text-[7px] text-muted sm:text-[9px]">
-        {club?.short ?? "?"} · {player.position}
-      </p>
-      <p className="font-mono text-[8px] leading-none text-lime sm:text-[10px]">
-        {formatFutereais(price)}
-      </p>
-      <p className="mt-0.5 truncate text-[7px] text-muted sm:text-[8.5px]">
-        {fixture ? formatKickoff(fixture.kickoff) : "sem jogo"}
-      </p>
-
-      <div className="mt-auto flex items-center justify-center gap-0.5 pt-1">
-        <button
-          type="button"
-          onClick={() => onCaptain(player.id)}
-          title="Definir capitão (×2)"
-          className={cn(
-            "grid h-5 w-5 place-items-center rounded font-display text-[8px] font-extrabold transition",
-            isCaptain ? "bg-gold text-bg" : "bg-white/5 text-muted hover:text-ink",
-          )}
-        >
-          C
-        </button>
-        <button
-          type="button"
-          onClick={() => onVice(player.id)}
-          disabled={isCaptain}
-          title="Definir vice-capitão"
-          className={cn(
-            "grid h-5 w-5 place-items-center rounded font-display text-[8px] font-bold transition",
-            isVice ? "bg-white/25 text-ink" : "bg-white/5 text-muted hover:text-ink",
-            isCaptain && "opacity-30",
-          )}
-        >
-          V
-        </button>
-        <button
-          type="button"
-          onClick={() => onRemove(area, entry.index)}
-          title="Remover do time"
-          className="grid h-5 w-5 place-items-center rounded bg-white/5 text-muted transition hover:text-danger"
-        >
-          <X className="h-2.5 w-2.5" />
-        </button>
-      </div>
     </div>
   );
 }
@@ -672,7 +563,7 @@ function PlayerPicker({
   round: number;
   onClose: () => void;
 }) {
-  const { squad, cash, priceOf, assignToArea, removePlayer } = useGame();
+  const { squad, cash, priceOf, assignToArea, movePlayer } = useGame();
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<PickerFilters>(readFilters);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -749,16 +640,6 @@ function PlayerPicker({
     return slots.some(
       (slot, index) => !target[index] && slot.positions.includes(player.position),
     );
-  };
-
-  const removeFromSquad = (playerId: string) => {
-    const starterIndex = squad.starters.indexOf(playerId);
-    if (starterIndex >= 0) {
-      removePlayer("starters", starterIndex);
-      return;
-    }
-    const benchIndex = squad.bench.indexOf(playerId);
-    if (benchIndex >= 0) removePlayer("bench", benchIndex);
   };
 
   if (typeof document === "undefined") return null;
@@ -882,10 +763,12 @@ function PlayerPicker({
           ) : (
             list.map((player) => {
               const price = priceOf(player.id);
-              const isPicked = selected.has(player.id);
+              const isStarter = squad.starters.includes(player.id);
+              const isBench = squad.bench.includes(player.id);
+              const isPicked = isStarter || isBench;
               const canAfford = price <= cash;
-              const canStart = !isPicked && canAfford && canPlace(player, "starters");
-              const canBench = !isPicked && canAfford && canPlace(player, "bench");
+              const canStart = canAfford && canPlace(player, "starters");
+              const canBench = canAfford && canPlace(player, "bench");
               const fixture = getPlayerFixture(player.id, round);
               const opponent = getPlayerOpponent(player.id, round);
               const isHome = fixture?.homeClubId === player.clubId;
@@ -898,16 +781,20 @@ function PlayerPicker({
                     "mb-2 rounded-xl border p-3 transition",
                     isPicked
                       ? "border-lime/25 bg-lime/[0.035]"
-                      : "border-line bg-white/[0.02] hover:border-lime/20",
+                      : "border-line bg-ink/[0.03] hover:border-lime/20",
                   )}
                 >
                   <div className="flex items-start gap-3">
-                    <Crest clubId={player.clubId} size="md" />
+                    <Kit clubId={player.clubId} size="md" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className="truncate text-sm font-semibold">{player.name}</p>
                         <StatusBadge status={player.status} />
-                        {isPicked ? <Badge tone="lime">No time</Badge> : null}
+                        {isPicked ? (
+                          <Badge tone="lime">
+                            {isStarter ? "Titular" : "Reserva"}
+                          </Badge>
+                        ) : null}
                       </div>
                       <p className="mt-1 truncate text-[11px] text-muted">
                         {CLUBS_BY_ID[player.clubId]?.short} ·{" "}
@@ -927,19 +814,19 @@ function PlayerPicker({
                   </div>
 
                   <div className="mt-2 grid grid-cols-3 gap-2">
-                    <div className="rounded-md border border-line bg-black/15 px-2 py-1.5">
+                    <div className="rounded-md border border-line bg-ink/[0.03] px-2 py-1.5">
                       <p className="text-[9px] uppercase tracking-wide text-muted">Média</p>
                       <p className="font-display text-sm font-bold">
                         {player.seasonStats.average.toFixed(1)}
                       </p>
                     </div>
-                    <div className="rounded-md border border-line bg-black/15 px-2 py-1.5">
+                    <div className="rounded-md border border-line bg-ink/[0.03] px-2 py-1.5">
                       <p className="text-[9px] uppercase tracking-wide text-muted">Total</p>
                       <p className="font-display text-sm font-bold">
                         {player.seasonStats.total.toFixed(0)}
                       </p>
                     </div>
-                    <div className="rounded-md border border-line bg-black/15 px-2 py-1.5">
+                    <div className="rounded-md border border-line bg-ink/[0.03] px-2 py-1.5">
                       <p className="text-[9px] uppercase tracking-wide text-muted">Última</p>
                       <p className="font-display text-sm font-bold">
                         {player.seasonStats.last.toFixed(1)}
@@ -959,55 +846,62 @@ function PlayerPicker({
                       />
                     </button>
 
-                    {isPicked ? (
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => removeFromSquad(player.id)}
-                        className="h-8 rounded-md border border-danger/30 px-2.5 text-[10.5px] font-semibold text-danger transition hover:bg-danger/10"
-                      >
-                        Remover do time
-                      </button>
-                    ) : (
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={!canStart}
-                          onClick={() =>
+                        disabled={
+                          isStarter || (!isPicked && !canStart) || !canStart
+                        }
+                        onClick={() => {
+                          if (isBench) movePlayer(player.id, "starters");
+                          else if (!isPicked) {
                             assignToArea(
                               player.id,
                               "starters",
                               picker.area === "starters" ? picker.index : undefined,
-                            )
+                            );
                           }
-                          className="h-8 rounded-md bg-lime px-2.5 text-[10.5px] font-semibold text-bg transition hover:bg-[#c9ff6a] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-muted"
-                        >
-                          Titular
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!canBench}
-                          onClick={() =>
+                        }}
+                        className={cn(
+                          "inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[10.5px] font-semibold transition",
+                          isStarter
+                            ? "cursor-default bg-lime/15 text-lime opacity-60"
+                            : "bg-lime text-bg hover:bg-[#c9ff6a] disabled:cursor-not-allowed disabled:bg-ink/10 disabled:text-muted",
+                        )}
+                      >
+                        {isStarter ? "Titular ✓" : "Titular"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBench || (!isPicked && !canBench) || !canBench}
+                        onClick={() => {
+                          if (isStarter) movePlayer(player.id, "bench");
+                          else if (!isPicked) {
                             assignToArea(
                               player.id,
                               "bench",
                               picker.area === "bench" ? picker.index : undefined,
-                            )
+                            );
                           }
-                          className="h-8 rounded-md border border-line-strong px-2.5 text-[10.5px] font-semibold text-ink-soft transition hover:border-lime/40 disabled:cursor-not-allowed disabled:border-line disabled:text-muted/50"
-                        >
-                          Reserva
-                        </button>
-                        {!canAfford ? (
-                          <span className="text-[9px] text-danger">Sem caixa</span>
-                        ) : !canStart && !canBench ? (
-                          <span className="text-[9px] text-muted">Sem vaga</span>
-                        ) : null}
-                      </div>
-                    )}
+                        }}
+                        className={cn(
+                          "inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-[10.5px] font-semibold transition",
+                          isBench
+                            ? "cursor-default border-lime/25 bg-lime/10 text-lime opacity-70"
+                            : "border-line-strong text-ink-soft hover:border-lime/40 disabled:cursor-not-allowed disabled:border-line disabled:text-muted/50",
+                        )}
+                      >
+                        {isBench ? "Reserva ✓" : "Reserva"}
+                      </button>
+                    </div>
                   </div>
 
+                  {!isPicked && !canAfford ? (
+                    <p className="mt-1 text-[9px] text-danger">Sem caixa</p>
+                  ) : null}
+
                   {expanded ? (
-                    <div className="mt-2 grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-black/20 p-2 sm:grid-cols-6">
+                    <div className="mt-2 grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-ink/[0.03] p-2 sm:grid-cols-6">
                       {[
                         ["Gols", player.seasonStats.scoutCounts.goals],
                         ["Assist.", player.seasonStats.scoutCounts.assists],
@@ -1035,8 +929,8 @@ function PlayerPicker({
         </div>
 
         <div className="border-t border-line px-4 py-2 text-[10px] leading-relaxed text-muted">
-          A janela fica aberta para você preencher mais de uma vaga ou remover alguém. Fechar
-          quando terminar.
+          O botão da posição atual fica apagado. O outro move o jogador entre titular e
+          reserva. Para tirar do elenco, use o card do jogador no campinho.
         </div>
       </div>
     </div>,

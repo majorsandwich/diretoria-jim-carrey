@@ -67,7 +67,7 @@ export function LeaguesTab() {
           </div>
 
           <div className="mt-3 overflow-hidden rounded-xl border border-line">
-            <div className="grid grid-cols-[36px_1fr_70px_52px] bg-white/[0.03] px-3 py-2 text-[9px] uppercase tracking-[0.14em] text-muted">
+            <div className="grid grid-cols-[36px_1fr_70px_52px] bg-ink/[0.04] px-3 py-2 text-[9px] uppercase tracking-[0.14em] text-muted">
               <span>#</span>
               <span>Treinador</span>
               <span className="text-right">Pontos</span>
@@ -118,7 +118,7 @@ export function LeaguesTab() {
             </Badge>
           </div>
 
-          <div className="mt-4 rounded-xl border border-line bg-white/[0.02] p-3">
+          <div className="mt-4 rounded-xl border border-line bg-ink/[0.03] p-3">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-lime">Você</p>

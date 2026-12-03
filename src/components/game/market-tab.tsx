@@ -140,7 +140,7 @@ export function MarketTab() {
                   "h-8 rounded-lg border px-2.5 text-[10.5px] font-semibold transition",
                   position === item
                     ? "border-lime/40 bg-lime/10 text-lime"
-                    : "border-line bg-white/[0.02] text-muted hover:text-ink",
+                    : "border-line bg-ink/[0.03] text-muted hover:text-ink",
                 )}
               >
                 {item === "TODOS" ? "Todos" : item}

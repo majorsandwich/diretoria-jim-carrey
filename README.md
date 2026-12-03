@@ -8,12 +8,12 @@ Fantasy de futebol para ~50 amigos, com foco no Brasileirão 2027.
 
 - Landing, login demo e OAuth do Discord (quando configurado).
 - Mercado com 160 jogadores, 20 clubes, busca, filtros e orçamento de F$ 1.000.
-- Escalação com 9 formações, 11 titulares + 5 reservas, capitão e vice.
+- Escalação com 9 formações, 11 titulares + 5 reservas, capitão e 2º capitão.
 - Validação de formação, orçamento, banco, capitão e status dos jogadores.
 - Simulação por janela de horário, com scouts, capitão, substituições manuais e valorização.
 - Sem substituição automática: 0 minutos pontua 0 e o banco só entra por troca manual.
 - Temporada persistente: caixa, patrimônio e preços acompanham as rodadas; aplicar a rodada libera a próxima.
-- Botão "começar de novo" devolve F$ 1.000 e os preços iniciais.
+- Tema claro e escuro com botão no cabeçalho (preferência salva no navegador).
 - Ligas: ranking global, H2H e prévia de ligas privadas.
 - Admin: simulação por seed, top 10 e prévia de preços.
 - 22 testes do motor de jogo.

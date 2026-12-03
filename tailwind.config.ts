@@ -5,17 +5,17 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        bg: "#0A0F0C",
-        surface: "#111A14",
-        "surface-2": "#15201A",
-        line: "rgba(233,240,234,0.09)",
-        "line-strong": "rgba(233,240,234,0.18)",
-        ink: "#E9F0EA",
-        "ink-soft": "#C6D4C9",
-        muted: "#8DA095",
-        lime: "#B8F24C",
-        gold: "#FFD34D",
-        danger: "#FF7A7A",
+        bg: "rgb(var(--c-bg) / <alpha-value>)",
+        surface: "rgb(var(--c-surface) / <alpha-value>)",
+        "surface-2": "rgb(var(--c-surface-2) / <alpha-value>)",
+        line: "var(--c-line)",
+        "line-strong": "var(--c-line-strong)",
+        ink: "rgb(var(--c-ink) / <alpha-value>)",
+        "ink-soft": "rgb(var(--c-ink-soft) / <alpha-value>)",
+        muted: "rgb(var(--c-muted) / <alpha-value>)",
+        lime: "rgb(var(--c-lime) / <alpha-value>)",
+        gold: "rgb(var(--c-gold) / <alpha-value>)",
+        danger: "rgb(var(--c-danger) / <alpha-value>)",
       },
       fontFamily: {
         display: ["Archivo", "system-ui", "sans-serif"],

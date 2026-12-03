@@ -10,7 +10,6 @@ import {
   Clock,
   RefreshCw,
   Sparkles,
-  Star,
   TrendingUp,
   Wand2,
   X,
@@ -24,7 +23,8 @@ import { scorePlayer } from "@/lib/domain/scoring";
 import type { Player, ScoredPlayer } from "@/lib/domain/types";
 import { cn, formatFutereais, formatKickoff, formatNumber } from "@/lib/utils";
 import { useGame } from "./game-provider";
-import { Crest } from "./player-card";
+import { Kit } from "./kit";
+import { BenchCard, PitchBoard } from "./pitch-board";
 
 type ViewMode = "pitch" | "list";
 
@@ -53,6 +53,8 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
   } = useGame();
 
   const [view, setView] = useState<ViewMode>("pitch");
+  const [pendingBenchId, setPendingBenchId] = useState<string | null>(null);
+  const [eligibleTargets, setEligibleTargets] = useState<Set<string>>(new Set());
   const [pendingSub, setPendingSub] = useState<PendingSub | null>(null);
 
   if (!round) {
@@ -77,7 +79,7 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
         </div>
 
         <Card className="flex min-h-[300px] flex-col items-center justify-center p-8 text-center">
-          <div className="grid h-14 w-14 place-items-center rounded-2xl border border-line bg-white/[0.02] text-lime">
+          <div className="grid h-14 w-14 place-items-center rounded-2xl border border-line bg-ink/[0.03] text-lime">
             <CalendarClock className="h-6 w-6" />
           </div>
           <h2 className="mt-5 font-display text-xl font-bold">
@@ -86,7 +88,7 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
           <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
             {isValid
               ? "Seu time está pronto. Inicie a rodada e avance janela por janela para ver a pontuação e fazer substituições."
-              : "Complete os 16 jogadores e defina o capitão e o vice para liberar a rodada."}
+              : "Complete os 16 jogadores e defina o capitão e o 2º capitão para liberar a rodada."}
           </p>
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
             {isValid ? (
@@ -125,7 +127,7 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
             {windows.map((window, index) => (
               <div
                 key={window.kickoff}
-                className="rounded-xl border border-line bg-white/[0.02] p-3"
+                className="rounded-xl border border-line bg-ink/[0.03] p-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-mono text-[11px] text-lime">
@@ -138,8 +140,8 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
                 <div className="mt-2 space-y-1 text-[11px] text-muted">
                   {window.fixtures.map((fixture) => (
                     <p key={fixture.id}>
-                      {CLUBS_BY_ID[fixture.homeClubId]?.name} ×{" "}
-                      {CLUBS_BY_ID[fixture.awayClubId]?.name}
+                      {CLUBS_BY_ID[fixture.homeClubId]?.short} ×{" "}
+                      {CLUBS_BY_ID[fixture.awayClubId]?.short}
                     </p>
                   ))}
                 </div>
@@ -164,6 +166,7 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
   const captainStats = round.statsByPlayerId[captainId];
   const captainEligible =
     lockedPlayerIds.has(captainId) && (captainStats?.minutes ?? 0) === 0;
+  const subbedInIds = new Set(round.subs.map((sub) => sub.inId));
 
   const benchPlayers = round.lineup.bench
     .map((id) => PLAYERS_BY_ID[id])
@@ -174,9 +177,9 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
     return stats ? scorePlayer(stats, player.position) : 0;
   };
 
-  const findSubTarget = (benchId: string): string | null => {
+  const findEligibleTargets = (benchId: string): Set<string> => {
     const benchPlayer = PLAYERS_BY_ID[benchId];
-    if (!benchPlayer) return null;
+    if (!benchPlayer) return new Set();
 
     const slotByIndex = new Map(
       [...rows.goalkeeper, ...rows.defense, ...rows.midfield, ...rows.attack].map(
@@ -184,31 +187,15 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
       ),
     );
 
-    const candidates = round.lineup.starters
-      .map((starterId, slotIndex) => {
-        const starter = PLAYERS_BY_ID[starterId];
-        const locked = lockedPlayerIds.has(starterId);
-        const points = pointsById.get(starterId)?.finalPoints ?? 0;
-        return {
-          starterId,
-          locked,
-          points,
-          positions: slotByIndex.get(slotIndex)?.positions ?? [],
-          position: starter?.position,
-        };
-      })
-      .filter((candidate) => candidate.positions.includes(benchPlayer.position))
-      .sort((a, b) => {
-        if (a.locked !== b.locked) return a.locked ? -1 : 1;
-        return a.points - b.points;
-      });
+    const targets = new Set<string>();
 
-    for (const candidate of candidates) {
-      if (candidate.starterId === captainId && !captainEligible) continue;
+    for (const [index, starterId] of round.lineup.starters.entries()) {
+      if (!slotByIndex.get(index)?.positions.includes(benchPlayer.position)) continue;
+      if (starterId === captainId && !captainEligible) continue;
 
       const result = applyManualSubstitution({
         lineup: round.lineup,
-        outId: candidate.starterId,
+        outId: starterId,
         inId: benchId,
         playersById: PLAYERS_BY_ID,
         lockedPlayerIds,
@@ -216,10 +203,10 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
         allowCaptainOut: captainEligible,
       });
 
-      if (!result.error) return candidate.starterId;
+      if (!result.error) targets.add(starterId);
     }
 
-    return null;
+    return targets;
   };
 
   const handleBenchClick = (benchId: string) => {
@@ -238,13 +225,28 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
       return;
     }
 
-    const target = findSubTarget(benchId);
-    if (!target) {
+    const targets = findEligibleTargets(benchId);
+    if (targets.size === 0) {
       notify("Não há titular compatível para essa troca.", "error");
       return;
     }
 
-    setPendingSub({ outId: target, inId: benchId });
+    setPendingSub(null);
+    setPendingBenchId(benchId);
+    setEligibleTargets(targets);
+  };
+
+  const handleStarterClick = (playerId: string) => {
+    if (!pendingBenchId) return;
+
+    if (!eligibleTargets.has(playerId)) {
+      notify("Escolha um titular compatível, destacado no campinho.", "info");
+      return;
+    }
+
+    setPendingSub({ outId: playerId, inId: pendingBenchId });
+    setPendingBenchId(null);
+    setEligibleTargets(new Set());
   };
 
   const confirmSub = () => {
@@ -252,6 +254,17 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
     if (applyRoundSub(pendingSub.outId, pendingSub.inId)) {
       setPendingSub(null);
     }
+  };
+
+  const cancelSub = () => {
+    setPendingSub(null);
+    setPendingBenchId(null);
+    setEligibleTargets(new Set());
+  };
+
+  const nextWindow = () => {
+    cancelSub();
+    advanceWindow();
   };
 
   const priceList = Object.values(priceChanges)
@@ -291,7 +304,7 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
 
         <div className="flex flex-wrap gap-2">
           {!finished ? (
-            <Button onClick={advanceWindow}>
+            <Button onClick={nextWindow}>
               <Sparkles className="h-3.5 w-3.5" /> Simular próximo horário
             </Button>
           ) : (
@@ -332,10 +345,140 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
         />
       </div>
 
-      <div className="grid gap-3 xl:grid-cols-[1.15fr_0.85fr]">
+      <div className="grid gap-3 xl:grid-cols-[1fr_1fr]">
+        <Card className="min-w-0 p-3 sm:p-4">
+          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+            <div>
+              <p className="field-label">Seu time</p>
+              <p className="mt-0.5 text-[11px] text-muted">
+                Escolha um reserva e depois o titular que sai.
+              </p>
+            </div>
+            <div className="flex items-center gap-1 rounded-lg border border-line p-1">
+              <button
+                type="button"
+                onClick={() => setView("pitch")}
+                className={cn(
+                  "h-8 rounded-md px-3 text-[11px] font-semibold transition",
+                  view === "pitch" ? "bg-lime text-bg" : "text-muted hover:text-ink",
+                )}
+              >
+                Campinho
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("list")}
+                className={cn(
+                  "h-8 rounded-md px-3 text-[11px] font-semibold transition",
+                  view === "list" ? "bg-lime text-bg" : "text-muted hover:text-ink",
+                )}
+              >
+                Lista
+              </button>
+            </div>
+          </div>
+
+          {view === "pitch" ? (
+            <div className="mt-3 space-y-3">
+              <PitchBoard
+                formation={round.lineup.formation}
+                starters={round.lineup.starters}
+                round={round.round}
+                mode="round"
+                captainId={round.lineup.captainId}
+                secondCaptainId={round.lineup.viceCaptainId}
+                pointsById={pointsById}
+                lockedPlayerIds={lockedPlayerIds}
+                pendingOutId={pendingSub?.outId ?? null}
+                eligibleStarterIds={pendingBenchId ? eligibleTargets : null}
+                subbedInIds={subbedInIds}
+                onPlayerClick={handleStarterClick}
+              />
+
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <p className="field-label">Banco</p>
+                  <span className="text-[10px] text-muted">
+                    {benchPlayers.length} disponíveis
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-2.5 sm:overflow-x-auto sm:pb-1">
+                  {benchPlayers.map((player) => {
+                    const locked = lockedPlayerIds.has(player.id);
+                    const pending =
+                      pendingSub?.inId === player.id || pendingBenchId === player.id;
+                    return (
+                      <BenchCard
+                        key={player.id}
+                        player={player}
+                        round={round.round}
+                        mode="round"
+                        locked={locked}
+                        points={benchPoints(player)}
+                        pending={pending}
+                        selected={false}
+                        disabled={locked || finished || round.subs.length >= 3}
+                        onClick={() => handleBenchClick(player.id)}
+                      />
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-[10px] text-muted">
+                  Toque em um reserva e depois no titular destacado para escolher quem sai.
+                </p>
+              </div>
+
+              {pendingSub ? (
+                <div className="flex flex-col gap-2 rounded-xl border border-gold/40 bg-gold/[0.07] p-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-[12px] leading-relaxed">
+                    <b className="text-lime">{PLAYERS_BY_ID[pendingSub.inId]?.name}</b>{" "}
+                    entra no lugar de{" "}
+                    <b className="text-ink">{PLAYERS_BY_ID[pendingSub.outId]?.name}</b>.
+                  </p>
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={confirmSub}>
+                      <Check className="h-3.5 w-3.5" /> Confirmar
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={cancelSub}>
+                      <X className="h-3.5 w-3.5" /> Cancelar
+                    </Button>
+                  </div>
+                </div>
+              ) : pendingBenchId ? (
+                <p className="rounded-lg border border-gold/25 bg-gold/[0.05] px-3 py-2 text-[11px] text-gold">
+                  Agora escolha no campinho o titular que sai.
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <div className="mt-3 space-y-3">
+              <RoundList
+                title="Titulares"
+                players={round.lineup.starters.map((id) => PLAYERS_BY_ID[id]).filter(Boolean)}
+                round={round.round}
+                lockedPlayerIds={lockedPlayerIds}
+                pointsById={pointsById}
+                captainId={round.lineup.captainId}
+                secondId={round.lineup.viceCaptainId}
+              />
+              <RoundList
+                title="Reservas"
+                players={benchPlayers}
+                round={round.round}
+                lockedPlayerIds={lockedPlayerIds}
+                pointsById={undefined}
+                points={(player) => benchPoints(player)}
+                captainId={null}
+                secondId={null}
+                note="Reservas não entram na pontuação, mas contam na valorização."
+              />
+            </div>
+          )}
+        </Card>
+
         <Card className="p-4">
           <div className="flex items-center justify-between">
-            <p className="field-label">Janelas de horário</p>
+            <p className="field-label">Jogos e janelas</p>
             <Badge tone={finished ? "lime" : "gold"}>
               {finished ? "completa" : "em andamento"}
             </Badge>
@@ -353,7 +496,7 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
                     next
                       ? "border-lime/35 bg-lime/[0.045]"
                       : played
-                        ? "border-line bg-white/[0.02]"
+                        ? "border-line bg-ink/[0.03]"
                         : "border-line bg-transparent opacity-65",
                   )}
                 >
@@ -366,7 +509,7 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
                             ? "bg-lime/15 text-lime"
                             : next
                               ? "bg-gold/20 text-gold"
-                              : "bg-white/5 text-muted",
+                              : "bg-ink/10 text-muted",
                         )}
                       >
                         {index + 1}
@@ -388,7 +531,7 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
                       return (
                         <div
                           key={fixture.id}
-                          className="flex items-center gap-1.5 rounded-md bg-black/15 px-2 py-1 text-[10px]"
+                          className="flex items-center gap-1.5 rounded-md bg-ink/5 px-2 py-1 text-[10px]"
                         >
                           <span className="w-[38%] truncate text-right text-muted">
                             {CLUBS_BY_ID[fixture.homeClubId]?.short}
@@ -410,309 +553,44 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
             })}
           </div>
         </Card>
-
-        <Card className="border-lime/25 bg-lime/[0.035] p-4">
-          <div className="flex items-center justify-between">
-            <p className="field-label">Substituições feitas</p>
-            <Badge tone={round.subs.length >= 3 ? "danger" : "lime"}>
-              {round.subs.length} / 3
-            </Badge>
-          </div>
-
-          {round.subs.length > 0 ? (
-            <div className="mt-3 space-y-2">
-              {round.subs.map((sub, index) => {
-                const incoming = PLAYERS_BY_ID[sub.inId];
-                const outgoing = PLAYERS_BY_ID[sub.outId];
-                return (
-                  <div
-                    key={`${sub.outId}-${sub.inId}-${index}`}
-                    className="rounded-lg border border-lime/25 bg-black/15 px-3 py-2 text-[11px]"
-                  >
-                    <span className="font-semibold text-lime">{incoming?.name}</span>{" "}
-                    entrou no lugar de{" "}
-                    <span className="font-semibold text-ink-soft">{outgoing?.name}</span>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="mt-3 text-[11px] leading-relaxed text-muted">
-              Nenhuma ainda. Clique em um reserva no campinho abaixo para trocar.
-            </p>
-          )}
-
-          <p className="mt-3 text-[10px] leading-relaxed text-muted">
-            Só entra quem ainda não jogou. O capitão só pode sair depois que o time dele
-            jogar e ele fizer 0 minutos. Quem entra no lugar nunca dobra.
-          </p>
-        </Card>
       </div>
 
-      <Card className="p-4">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <p className="field-label">Seu time</p>
-            <p className="mt-0.5 text-[11px] text-muted">
-              Clique em um reserva para substituir. Quem já jogou fica com contorno.
-            </p>
-          </div>
-          <div className="flex items-center gap-1 rounded-lg border border-line p-1">
-            <button
-              type="button"
-              onClick={() => setView("pitch")}
-              className={cn(
-                "h-8 rounded-md px-3 text-[11px] font-semibold transition",
-                view === "pitch" ? "bg-lime text-bg" : "text-muted hover:text-ink",
-              )}
-            >
-              Campinho
-            </button>
-            <button
-              type="button"
-              onClick={() => setView("list")}
-              className={cn(
-                "h-8 rounded-md px-3 text-[11px] font-semibold transition",
-                view === "list" ? "bg-lime text-bg" : "text-muted hover:text-ink",
-              )}
-            >
-              Lista
-            </button>
-          </div>
+      <Card className="border-lime/25 bg-lime/[0.035] p-4">
+        <div className="flex items-center justify-between">
+          <p className="field-label">Substituições feitas</p>
+          <Badge tone={round.subs.length >= 3 ? "danger" : "lime"}>
+            {round.subs.length} / 3
+          </Badge>
         </div>
 
-        {view === "pitch" ? (
-          <div className="mt-4 space-y-3">
-            <div className="relative overflow-hidden rounded-2xl border border-line p-3 pitch-bg sm:p-5">
-              <div className="pointer-events-none absolute inset-3 rounded-xl border border-white/10" />
-              <div className="pointer-events-none absolute left-3 right-3 top-1/2 h-px bg-white/10" />
-              <div className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10" />
-
-              <div className="relative z-10 flex aspect-[4/5] max-h-[650px] flex-col justify-around gap-2">
-                <RoundPitchRow
-                  entries={rows.attack}
-                  lineup={round.lineup.starters}
-                  pointsById={pointsById}
-                  lockedPlayerIds={lockedPlayerIds}
-                  captainId={round.lineup.captainId}
-                  viceId={round.lineup.viceCaptainId}
-                  pendingOutId={pendingSub?.outId ?? null}
-                  subs={round.subs}
-                  round={round.round}
-                />
-                <RoundPitchRow
-                  entries={rows.midfield}
-                  lineup={round.lineup.starters}
-                  pointsById={pointsById}
-                  lockedPlayerIds={lockedPlayerIds}
-                  captainId={round.lineup.captainId}
-                  viceId={round.lineup.viceCaptainId}
-                  pendingOutId={pendingSub?.outId ?? null}
-                  subs={round.subs}
-                  round={round.round}
-                />
-                <RoundPitchRow
-                  entries={rows.defense}
-                  lineup={round.lineup.starters}
-                  pointsById={pointsById}
-                  lockedPlayerIds={lockedPlayerIds}
-                  captainId={round.lineup.captainId}
-                  viceId={round.lineup.viceCaptainId}
-                  pendingOutId={pendingSub?.outId ?? null}
-                  subs={round.subs}
-                  round={round.round}
-                />
-                <RoundPitchRow
-                  entries={rows.goalkeeper}
-                  lineup={round.lineup.starters}
-                  pointsById={pointsById}
-                  lockedPlayerIds={lockedPlayerIds}
-                  captainId={round.lineup.captainId}
-                  viceId={round.lineup.viceCaptainId}
-                  pendingOutId={pendingSub?.outId ?? null}
-                  subs={round.subs}
-                  round={round.round}
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-2 flex items-center justify-between">
-                <p className="field-label">Banco de reservas</p>
-                <span className="text-[10px] text-muted">
-                  {benchPlayers.length} disponíveis
-                </span>
-              </div>
-              <div className="flex gap-1.5 overflow-x-auto pb-1 sm:gap-3">
-                {benchPlayers.map((player) => {
-                  const locked = lockedPlayerIds.has(player.id);
-                  const pendingIn = pendingSub?.inId === player.id;
-                  const fixture = getPlayerFixture(player.id, round.round);
-                  return (
-                    <button
-                      key={player.id}
-                      type="button"
-                      onClick={() => handleBenchClick(player.id)}
-                      disabled={locked || finished || round.subs.length >= 3}
-                      className={cn(
-                        "flex min-h-[92px] w-[108px] shrink-0 flex-col rounded-xl border p-2 text-left transition sm:w-[130px]",
-                        pendingIn
-                          ? "border-gold bg-gold/[0.08]"
-                          : locked
-                            ? "border-lime/35 bg-lime/[0.035]"
-                            : "border-line bg-white/[0.02] hover:border-lime/40",
-                        (locked || finished || round.subs.length >= 3) &&
-                          "cursor-not-allowed opacity-80",
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="truncate text-[10px] font-semibold text-ink">
-                          {player.name}
-                        </span>
-                        <span className="text-[8px] text-muted">{player.position}</span>
-                      </div>
-                      <p className="mt-0.5 truncate text-[8.5px] text-muted">
-                        {fixture ? formatKickoff(fixture.kickoff) : "sem jogo"}
-                      </p>
-                      <p className="mt-1 font-display text-lg font-extrabold text-lime">
-                        {locked ? formatNumber(benchPoints(player), 1) : "—"}
-                      </p>
-                      <span className="mt-auto text-[8px] uppercase tracking-wide text-muted">
-                        {locked ? "já jogou" : pendingIn ? "selecionado" : "entrar"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {pendingSub ? (
-              <div className="flex flex-col gap-2 rounded-xl border border-gold/40 bg-gold/[0.07] p-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[12px] leading-relaxed">
-                  <b className="text-lime">{PLAYERS_BY_ID[pendingSub.inId]?.name}</b> entra
-                  no lugar de{" "}
-                  <b className="text-ink">{PLAYERS_BY_ID[pendingSub.outId]?.name}</b>.
-                </p>
-                <div className="flex gap-2">
-                  <Button size="sm" onClick={confirmSub}>
-                    <Check className="h-3.5 w-3.5" /> Confirmar
-                  </Button>
-                  <Button size="sm" variant="secondary" onClick={() => setPendingSub(null)}>
-                    <X className="h-3.5 w-3.5" /> Cancelar
-                  </Button>
+        {round.subs.length > 0 ? (
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {round.subs.map((sub, index) => {
+              const incoming = PLAYERS_BY_ID[sub.inId];
+              const outgoing = PLAYERS_BY_ID[sub.outId];
+              return (
+                <div
+                  key={`${sub.outId}-${sub.inId}-${index}`}
+                  className="flex items-center gap-2 rounded-lg border border-lime/25 bg-ink/[0.03] px-3 py-2 text-[11px]"
+                >
+                  {incoming ? <Kit clubId={incoming.clubId} size="xs" /> : null}
+                  <span className="font-semibold text-lime">{incoming?.name}</span>
+                  <span className="text-muted">entrou por</span>
+                  <span className="font-semibold text-ink-soft">{outgoing?.name}</span>
                 </div>
-              </div>
-            ) : null}
+              );
+            })}
           </div>
         ) : (
-          <div className="mt-4 space-y-3">
-            <div className="space-y-1.5">
-              {settlement?.players.map((player) => {
-                const info = PLAYERS_BY_ID[player.playerId];
-                if (!info) return null;
-                const club = CLUBS_BY_ID[info.clubId];
-                const fixture = getPlayerFixture(info.id, round.round);
-                const locked = lockedPlayerIds.has(info.id);
-                const isCaptain = info.id === round.lineup.captainId;
-                const isVice = info.id === round.lineup.viceCaptainId;
-                const doubled = player.multiplier === 2;
-
-                return (
-                  <div
-                    key={player.playerId}
-                    className={cn(
-                      "flex items-center gap-3 rounded-xl border p-3",
-                      doubled
-                        ? "border-gold/30 bg-gold/[0.05]"
-                        : "border-line bg-white/[0.02]",
-                    )}
-                  >
-                    <Crest clubId={info.clubId} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <p className="truncate text-[13px] font-semibold">{info.name}</p>
-                        {isCaptain ? (
-                          <span className="rounded bg-gold/15 px-1 py-0.5 font-mono text-[8px] font-bold text-gold">
-                            C
-                          </span>
-                        ) : null}
-                        {isVice ? (
-                          <span className="rounded bg-white/10 px-1 py-0.5 font-mono text-[8px] text-muted">
-                            V
-                          </span>
-                        ) : null}
-                        {doubled && !isCaptain ? (
-                          <span className="rounded bg-gold/15 px-1 py-0.5 font-mono text-[8px] font-bold text-gold">
-                            ×2
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="truncate text-[10.5px] text-muted">
-                        {club?.short} · {info.position}
-                        {fixture ? ` · ${formatKickoff(fixture.kickoff)}` : ""}
-                        {!locked ? " · a jogar" : ""}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-mono text-[11px] text-ink-soft">
-                        {locked ? formatNumber(player.points, 1) : "—"}
-                      </p>
-                      <p className="text-[9px] text-muted">
-                        {player.multiplier === 2 ? "×2" : "base"}
-                      </p>
-                    </div>
-                    <p className="w-12 text-right font-display text-sm font-extrabold text-lime">
-                      {locked ? formatNumber(player.finalPoints, 1) : "—"}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div>
-              <p className="field-label mb-2">Reservas</p>
-              <div className="space-y-1.5">
-                {benchPlayers.map((player) => {
-                  const club = CLUBS_BY_ID[player.clubId];
-                  const fixture = getPlayerFixture(player.id, round.round);
-                  const locked = lockedPlayerIds.has(player.id);
-                  const stats = round.statsByPlayerId[player.id];
-                  const points = stats ? scorePlayer(stats, player.position) : 0;
-
-                  return (
-                    <div
-                      key={player.id}
-                      className={cn(
-                        "flex items-center gap-3 rounded-xl border p-3",
-                        locked ? "border-lime/25 bg-lime/[0.025]" : "border-line bg-white/[0.02]",
-                      )}
-                    >
-                      <Crest clubId={player.clubId} size="sm" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-semibold">{player.name}</p>
-                        <p className="truncate text-[10.5px] text-muted">
-                          {club?.short} · {player.position}
-                          {fixture ? ` · ${formatKickoff(fixture.kickoff)}` : ""}
-                          {!locked ? " · a jogar" : ""}
-                        </p>
-                      </div>
-                      <p className="font-mono text-[11px] text-ink-soft">
-                        {locked ? formatNumber(points, 1) : "—"}
-                      </p>
-                      <span className="w-14 text-right text-[9px] uppercase tracking-wide text-muted">
-                        {locked ? "já jogou" : "reserva"}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="mt-2 text-[9.5px] leading-relaxed text-muted">
-                Reservas não entram na pontuação da rodada, mas contam na valorização e no
-                patrimônio do elenco.
-              </p>
-            </div>
-          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+            Nenhuma ainda. Escolha um reserva e depois o titular que sai no campinho.
+          </p>
         )}
+
+        <p className="mt-2 text-[10px] leading-relaxed text-muted">
+          Só entra quem ainda não jogou. O capitão só pode sair depois que o time dele jogar
+          e ele fizer 0 minutos. Quem entra no lugar nunca dobra.
+        </p>
       </Card>
 
       {finished ? (
@@ -733,7 +611,7 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
               return (
                 <div
                   key={change.playerId}
-                  className="flex items-center gap-2 rounded-lg border border-line bg-white/[0.02] px-2.5 py-2"
+                  className="flex items-center gap-2 rounded-lg border border-line bg-ink/[0.03] px-2.5 py-2"
                 >
                   <Icon
                     className={cn(
@@ -771,88 +649,74 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
   );
 }
 
-function RoundPitchRow({
-  entries,
-  lineup,
-  pointsById,
-  lockedPlayerIds,
-  captainId,
-  viceId,
-  pendingOutId,
-  subs,
+function RoundList({
+  title,
+  players,
   round,
+  lockedPlayerIds,
+  pointsById,
+  points,
+  captainId,
+  secondId,
+  note,
 }: {
-  entries: Array<{ slot: { positions: string[] }; index: number }>;
-  lineup: string[];
-  pointsById: Map<string, ScoredPlayer>;
-  lockedPlayerIds: Set<string>;
-  captainId: string;
-  viceId: string;
-  pendingOutId: string | null;
-  subs: Array<{ inId: string }>;
+  title: string;
+  players: Player[];
   round: number;
+  lockedPlayerIds: Set<string>;
+  pointsById?: Map<string, ScoredPlayer>;
+  points?: (player: Player) => number;
+  captainId: string | null;
+  secondId: string | null;
+  note?: string;
 }) {
-  if (entries.length === 0) return null;
-
   return (
-    <div className="flex items-center justify-center gap-1.5 sm:gap-3">
-      {entries.map((entry) => {
-        const playerId = lineup[entry.index];
-        const player = playerId ? PLAYERS_BY_ID[playerId] : null;
-        if (!player) return null;
+    <div>
+      <p className="field-label mb-2">{title}</p>
+      <div className="space-y-1.5">
+        {players.map((player) => {
+          const fixture = getPlayerFixture(player.id, round);
+          const locked = lockedPlayerIds.has(player.id);
+          const scored = pointsById?.get(player.id);
+          const value = scored ? scored.finalPoints : locked && points ? points(player) : null;
 
-        const scored = pointsById.get(player.id);
-        const locked = lockedPlayerIds.has(player.id);
-        const fixture = getPlayerFixture(player.id, round);
-        const isCaptain = player.id === captainId;
-        const isVice = player.id === viceId;
-        const cameIn = subs.some((sub) => sub.inId === player.id);
-        const pending = pendingOutId === player.id;
-
-        return (
-          <div
-            key={player.id}
-            className={cn(
-              "relative flex min-h-[86px] w-[58px] shrink-0 flex-col rounded-lg border p-1.5 text-center shadow-lg sm:w-[92px]",
-              pending
-                ? "border-gold ring-2 ring-gold/40"
-                : locked
-                  ? "border-lime/45 bg-[#0a140e]"
-                  : "border-white/15 bg-[#080d0a]/95",
-            )}
-          >
-            <p className="truncate text-[9px] font-semibold leading-tight text-ink sm:text-[11px]">
-              {player.name}
-            </p>
-            <p className="truncate text-[7px] text-muted sm:text-[9px]">
-              {CLUBS_BY_ID[player.clubId]?.short} · {player.position}
-            </p>
-            <p className="mt-0.5 truncate text-[7px] text-muted sm:text-[8.5px]">
-              {fixture ? formatKickoff(fixture.kickoff) : "sem jogo"}
-            </p>
-            <p className="mt-1 font-display text-base font-extrabold text-lime sm:text-lg">
-              {locked && scored ? formatNumber(scored.finalPoints, 1) : "—"}
-            </p>
-            <div className="mt-auto flex items-center justify-center gap-0.5">
-              {isCaptain ? (
-                <span className="rounded bg-gold/15 px-1 font-mono text-[7px] font-bold text-gold">
-                  C
-                </span>
-              ) : null}
-              {isVice ? (
-                <span className="rounded bg-white/10 px-1 font-mono text-[7px] text-muted">
-                  V
-                </span>
-              ) : null}
-              {cameIn ? (
-                <span className="rounded bg-lime/15 px-1 font-mono text-[7px] font-bold text-lime">
-                  SUB
-                </span>
-              ) : null}
+          return (
+            <div
+              key={player.id}
+              className={cn(
+                "flex items-center gap-3 rounded-xl border p-2.5",
+                locked ? "border-lime/25 bg-lime/[0.025]" : "border-line bg-ink/[0.03]",
+              )}
+            >
+              <Kit clubId={player.clubId} size="sm" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-[12px] font-semibold">{player.name}</p>
+                  {captainId === player.id ? (
+                    <span className="rounded bg-gold/15 px-1 font-mono text-[8px] font-bold text-gold">
+                      C
+                    </span>
+                  ) : null}
+                  {secondId === player.id ? (
+                    <span className="rounded bg-ink/10 px-1 font-mono text-[8px] text-muted">
+                      2
+                    </span>
+                  ) : null}
+                </div>
+                <p className="truncate text-[10px] text-muted">
+                  {CLUBS_BY_ID[player.clubId]?.short} · {player.position}
+                  {fixture ? ` · ${formatKickoff(fixture.kickoff)}` : ""}
+                  {!locked ? " · a jogar" : ""}
+                </p>
+              </div>
+              <p className="font-mono text-[12px] text-ink-soft">
+                {value !== null ? formatNumber(value, 1) : "—"}
+              </p>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+      {note ? <p className="mt-2 text-[9.5px] leading-relaxed text-muted">{note}</p> : null}
     </div>
   );
 }

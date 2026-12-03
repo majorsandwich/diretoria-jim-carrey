@@ -115,7 +115,7 @@ export function PlayerCard({
             onClick={() => onPick(player.id)}
             disabled={disabled}
             title={disabled ? (disabledReason ?? "Sem orçamento para este jogador") : "Escalar no primeiro slot livre"}
-            className="inline-flex h-8 items-center gap-1 rounded-lg bg-lime px-2.5 text-[10.5px] font-semibold text-bg transition hover:bg-[#c9ff6a] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-muted"
+            className="inline-flex h-8 items-center gap-1 rounded-lg bg-lime px-2.5 text-[10.5px] font-semibold text-bg transition hover:bg-[#c9ff6a] disabled:cursor-not-allowed disabled:bg-ink/10 disabled:text-muted"
           >
             <Plus className="h-3 w-3" />{" "}
             {disabled ? (disabledReason ?? "Sem verba") : "Escalar"}

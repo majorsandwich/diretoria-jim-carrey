@@ -114,6 +114,7 @@ type GameContextValue = {
   ) => boolean;
   assignToFirstSlot: (playerId: string) => boolean;
   removePlayer: (area: "starters" | "bench", index: number) => void;
+  movePlayer: (playerId: string, targetArea: "starters" | "bench") => boolean;
   setCaptain: (id: string) => void;
   setVice: (id: string) => void;
   resetSquad: () => void;
@@ -511,6 +512,74 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [squad, round, priceOf],
   );
 
+  const movePlayer = useCallback(
+    (playerId: string, targetArea: "starters" | "bench"): boolean => {
+      const player = PLAYERS_BY_ID[playerId];
+      if (!player) return false;
+
+      const sourceArea = squad.starters.includes(playerId)
+        ? "starters"
+        : squad.bench.includes(playerId)
+          ? "bench"
+          : null;
+      if (!sourceArea) return false;
+      if (sourceArea === targetArea) return true;
+
+      const targetSlots =
+        targetArea === "starters" ? formationSlots(squad.formation) : BENCH_SLOTS;
+      const target = targetArea === "starters" ? squad.starters : squad.bench;
+      const targetIndex = targetSlots.findIndex(
+        (slot, index) => !target[index] && slot.positions.includes(player.position),
+      );
+
+      if (targetIndex < 0) {
+        notify(
+          `Sem vaga de ${targetArea === "starters" ? "titular" : "reserva"} para ${player.position}.`,
+          "error",
+        );
+        return false;
+      }
+
+      const sourceIndex =
+        sourceArea === "starters"
+          ? squad.starters.indexOf(playerId)
+          : squad.bench.indexOf(playerId);
+      const next: SquadState = {
+        ...squad,
+        starters:
+          sourceArea === "starters"
+            ? squad.starters.map((id, index) => (index === sourceIndex ? null : id))
+            : squad.starters,
+        bench:
+          sourceArea === "bench"
+            ? squad.bench.map((id, index) => (index === sourceIndex ? null : id))
+            : squad.bench,
+      };
+
+      if (targetArea === "starters") {
+        next.starters = next.starters.map((id, index) =>
+          index === targetIndex ? playerId : id,
+        );
+      } else {
+        next.bench = next.bench.map((id, index) =>
+          index === targetIndex ? playerId : id,
+        );
+      }
+
+      if (next.captainId === playerId) next.captainId = null;
+      if (next.viceCaptainId === playerId) next.viceCaptainId = null;
+
+      setSeason((current) => ({ ...current, squad: next }));
+      if (round) setRound(null);
+      notify(
+        `${player.name} agora é ${targetArea === "starters" ? "titular" : "reserva"}.`,
+        "success",
+      );
+      return true;
+    },
+    [squad, round, notify],
+  );
+
   const setCaptain = useCallback(
     (id: string) => {
       setSeason((current) => {
@@ -797,6 +866,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     assignToArea,
     assignToFirstSlot,
     removePlayer,
+    movePlayer,
     setCaptain,
     setVice,
     resetSquad,

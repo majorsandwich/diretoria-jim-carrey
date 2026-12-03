@@ -73,7 +73,7 @@ Exemplos:
 - Preços persistem entre rodadas. Aplicar a rodada atualiza os preços de todos os jogadores e libera a próxima; caixa, valor do elenco e patrimônio acompanham.
 - "Começar de novo" reinicia a temporada com **F$ 1.000** e os preços iniciais.
 - Capitão dobra pontos, inclusive negativos, e não pode ser substituído depois que joga.
-- Se o capitão não jogar, o vice dobra; quem entra no lugar nunca dobra.
+- Se o capitão não jogar, o 2º capitão dobra; quem entra no lugar nunca dobra.
 - Mercado fecha no primeiro jogo da rodada; transferências ilimitadas; venda pelo preço atual.
 - Pontuação: tabela objetiva do Cartola 2026, sem scouts subjetivos.
 - Sem limite de jogadores por clube.
