@@ -13,14 +13,24 @@ import { FORMATIONS } from "@/lib/domain/formations";
 import { hasErrors, totalCost, validateLineup } from "@/lib/domain/lineup";
 import { emptyStats, scorePlayer } from "@/lib/domain/scoring";
 import { settleRound } from "@/lib/domain/settle";
-import { simulateRound, type SimulatedMatch } from "@/lib/domain/simulation";
+import {
+  simulateWindowedRound,
+  type SimulatedMatch,
+  type SimulatedWindow,
+} from "@/lib/domain/simulation";
 import { expectedScore, nextPrice, type PriceChange } from "@/lib/domain/pricing";
 import { demandFor } from "@/lib/domain/demand";
+import {
+  applyManualSubstitution,
+  MAX_MANUAL_SUBSTITUTIONS,
+} from "@/lib/domain/substitution";
 import { BENCH_SLOTS, formationSlots } from "@/lib/domain/slots";
 import type {
   FormationId,
   Lineup,
+  PlayerMatchStats,
   RoundSettlement,
+  SubstitutionRecord,
   ValidationIssue,
 } from "@/lib/domain/types";
 import { CLUBS_BY_ID, getRoundFixtures, PLAYERS, PLAYERS_BY_ID, SEASON } from "@/lib/data/seed";
@@ -44,13 +54,15 @@ export type RoundPriceChange = PriceChange & {
   playerId: string;
 };
 
-export type RoundResult = {
+export type LiveRound = {
   seed: number;
-  round: number;
+  windows: SimulatedWindow[];
+  revealed: number;
+  statsByPlayerId: Record<string, PlayerMatchStats>;
   matches: SimulatedMatch[];
-  settlement: RoundSettlement;
-  priceChanges: Record<string, RoundPriceChange>;
-  topScorers: Array<{ playerId: string; points: number }>;
+  lineup: Lineup;
+  subs: SubstitutionRecord[];
+  finished: boolean;
 };
 
 type GameContextValue = {
@@ -62,22 +74,34 @@ type GameContextValue = {
   filledCount: number;
   isComplete: boolean;
   isValid: boolean;
-  roundResult: RoundResult | null;
+  round: LiveRound | null;
+  roundSettlement: RoundSettlement | null;
+  priceChanges: Record<string, RoundPriceChange>;
+  lockedPlayerIds: Set<string>;
+  currentWindow: SimulatedWindow | null;
   seed: number;
   setSeed: (seed: number) => void;
   setFormation: (formation: FormationId) => void;
-  assignPlayer: (playerId: string, area: "starters" | "bench", index: number) => void;
-  assignToFirstSlot: (playerId: string) => void;
+  assignPlayer: (playerId: string, area: "starters" | "bench", index: number) => boolean;
+  assignToArea: (
+    playerId: string,
+    area: "starters" | "bench",
+    preferredIndex?: number,
+  ) => boolean;
+  assignToFirstSlot: (playerId: string) => boolean;
   removePlayer: (area: "starters" | "bench", index: number) => void;
   setCaptain: (id: string) => void;
   setVice: (id: string) => void;
   resetSquad: () => void;
-  simulate: (seed?: number) => boolean;
+  startRound: (seed?: number) => boolean;
+  advanceWindow: () => void;
+  applyRoundSub: (outId: string, inId: string) => boolean;
+  resetRound: () => void;
   notify: (message: string, tone?: Toast["tone"]) => void;
 };
 
 const GameContext = createContext<GameContextValue | null>(null);
-const STORAGE_KEY = "djc:squad:v1";
+const STORAGE_KEY = "djc:squad:v2";
 
 export function emptySquad(formation: FormationId = "4-3-3"): SquadState {
   return {
@@ -147,7 +171,7 @@ function isValidSquadShape(value: unknown): value is SquadState {
 export function GameProvider({ children }: { children: ReactNode }) {
   const [squad, setSquad] = useState<SquadState>(() => emptySquad());
   const [seed, setSeedState] = useState(2027);
-  const [roundResult, setRoundResult] = useState<RoundResult | null>(null);
+  const [round, setRound] = useState<LiveRound | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
@@ -159,7 +183,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (!toast) return;
     const timer = window.setTimeout(() => {
       setToast((current) => (current?.id === toast.id ? null : current));
-    }, 3400);
+    }, 3800);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -197,17 +221,69 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const isComplete = filledCount === 16;
   const isValid = Boolean(lineup) && !hasErrors(issues);
 
+  const roundSettlement = useMemo(
+    () =>
+      round
+        ? settleRound({
+            lineup: round.lineup,
+            playersById: PLAYERS_BY_ID,
+            statsByPlayerId: round.statsByPlayerId,
+          })
+        : null,
+    [round],
+  );
+
+  const lockedPlayerIds = useMemo(() => {
+    if (!round) return new Set<string>();
+
+    const revealedFixtures = round.windows
+      .slice(0, round.revealed)
+      .flatMap((window) => window.fixtures);
+    const clubIds = new Set(
+      revealedFixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]),
+    );
+
+    return new Set(
+      PLAYERS.filter((player) => clubIds.has(player.clubId)).map((player) => player.id),
+    );
+  }, [round]);
+
+  const currentWindow = round ? (round.windows[round.revealed] ?? null) : null;
+
+  const priceChanges = useMemo(() => {
+    if (!round?.finished) return {};
+
+    const changes: Record<string, RoundPriceChange> = {};
+    for (const id of selectedIds(squad)) {
+      const player = PLAYERS_BY_ID[id];
+      if (!player) continue;
+
+      const stats = round.statsByPlayerId[id] ?? emptyStats(id);
+      const score = scorePlayer(stats, player.position);
+      const change = nextPrice({
+        currentPrice: player.price,
+        score,
+        expectedScore: expectedScore(player.position, player.price),
+        demand: demandFor(id),
+      });
+
+      changes[id] = { playerId: id, ...change };
+    }
+
+    return changes;
+  }, [round, squad]);
+
   const assignPlayer = useCallback(
-    (playerId: string, area: "starters" | "bench", index: number) => {
+    (playerId: string, area: "starters" | "bench", index: number): boolean => {
       const player = PLAYERS_BY_ID[playerId];
       if (!player) {
         notify("Jogador não encontrado.", "error");
-        return;
+        return false;
       }
 
       if (selectedIds(squad).includes(playerId)) {
         notify("Esse jogador já está no seu time.", "error");
-        return;
+        return false;
       }
 
       const cost = totalCost(selectedIds(squad), PLAYERS_BY_ID);
@@ -216,18 +292,18 @@ export function GameProvider({ children }: { children: ReactNode }) {
           `Orçamento insuficiente. Restam ${formatFutereais(SEASON.budget - cost)}.`,
           "error",
         );
-        return;
+        return false;
       }
 
       const slots = area === "starters" ? formationSlots(squad.formation) : BENCH_SLOTS;
       const slot = slots[index];
       const target = area === "starters" ? squad.starters : squad.bench;
 
-      if (!slot || target[index]) return;
+      if (!slot || target[index]) return false;
 
       if (!slot.positions.includes(player.position)) {
         notify(`Essa vaga é de ${slot.label}.`, "error");
-        return;
+        return false;
       }
 
       const next: SquadState =
@@ -251,37 +327,68 @@ export function GameProvider({ children }: { children: ReactNode }) {
       }
 
       setSquad(next);
+      if (round) setRound(null);
       notify(`${player.name} entrou no time.`, "success");
+      return true;
     },
-    [squad, notify],
+    [squad, round, notify],
+  );
+
+  const assignToArea = useCallback(
+    (playerId: string, area: "starters" | "bench", preferredIndex?: number): boolean => {
+      const player = PLAYERS_BY_ID[playerId];
+      if (!player) return false;
+
+      const slots = area === "starters" ? formationSlots(squad.formation) : BENCH_SLOTS;
+      const target = area === "starters" ? squad.starters : squad.bench;
+
+      let index = -1;
+      if (
+        preferredIndex !== undefined &&
+        !target[preferredIndex] &&
+        slots[preferredIndex]?.positions.includes(player.position)
+      ) {
+        index = preferredIndex;
+      }
+
+      if (index < 0) {
+        index = slots.findIndex(
+          (slot, position) =>
+            !target[position] && slot.positions.includes(player.position),
+        );
+      }
+
+      if (index < 0) {
+        notify(
+          `Sem vaga de ${area === "starters" ? "titular" : "reserva"} para ${player.position}.`,
+          "error",
+        );
+        return false;
+      }
+
+      return assignPlayer(playerId, area, index);
+    },
+    [squad, assignPlayer, notify],
   );
 
   const assignToFirstSlot = useCallback(
-    (playerId: string) => {
+    (playerId: string): boolean => {
       const player = PLAYERS_BY_ID[playerId];
-      if (!player) return;
+      if (!player) return false;
 
       const starters = formationSlots(squad.formation);
       const starterIndex = starters.findIndex(
-        (slot, index) =>
-          !squad.starters[index] && slot.positions.includes(player.position),
+        (slot, index) => !squad.starters[index] && slot.positions.includes(player.position),
       );
-
-      if (starterIndex >= 0) {
-        assignPlayer(playerId, "starters", starterIndex);
-        return;
-      }
+      if (starterIndex >= 0) return assignPlayer(playerId, "starters", starterIndex);
 
       const benchIndex = BENCH_SLOTS.findIndex(
         (slot, index) => !squad.bench[index] && slot.positions.includes(player.position),
       );
-
-      if (benchIndex >= 0) {
-        assignPlayer(playerId, "bench", benchIndex);
-        return;
-      }
+      if (benchIndex >= 0) return assignPlayer(playerId, "bench", benchIndex);
 
       notify("Sem vaga compatível. Remova alguém ou troque a formação.", "error");
+      return false;
     },
     [squad, assignPlayer, notify],
   );
@@ -312,35 +419,45 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (next.viceCaptainId === id) next.viceCaptainId = null;
         return next;
       });
+
+      if (round) setRound(null);
     },
-    [squad],
+    [squad, round],
   );
 
-  const setCaptain = useCallback((id: string) => {
-    setSquad((current) => {
-      if (!current.starters.includes(id)) return current;
-      const previousCaptain = current.captainId;
+  const setCaptain = useCallback(
+    (id: string) => {
+      setSquad((current) => {
+        if (!current.starters.includes(id)) return current;
+        const previousCaptain = current.captainId;
 
-      return {
-        ...current,
-        captainId: id,
-        viceCaptainId:
-          current.viceCaptainId === id ? previousCaptain : current.viceCaptainId,
-      };
-    });
-  }, []);
+        return {
+          ...current,
+          captainId: id,
+          viceCaptainId:
+            current.viceCaptainId === id ? previousCaptain : current.viceCaptainId,
+        };
+      });
+      if (round) setRound(null);
+    },
+    [round],
+  );
 
-  const setVice = useCallback((id: string) => {
-    setSquad((current) => {
-      if (!current.starters.includes(id) || id === current.captainId) return current;
-      return { ...current, viceCaptainId: id };
-    });
-  }, []);
+  const setVice = useCallback(
+    (id: string) => {
+      setSquad((current) => {
+        if (!current.starters.includes(id) || id === current.captainId) return current;
+        return { ...current, viceCaptainId: id };
+      });
+      if (round) setRound(null);
+    },
+    [round],
+  );
 
   const setFormation = useCallback(
     (formation: FormationId) => {
       setSquad(emptySquad(formation));
-      setRoundResult(null);
+      setRound(null);
       notify(`Formação ${formation} selecionada. Escale o time novamente.`, "info");
     },
     [notify],
@@ -348,7 +465,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const resetSquad = useCallback(() => {
     setSquad(emptySquad(squad.formation));
-    setRoundResult(null);
+    setRound(null);
     notify("Time limpo. Comece de novo quando quiser.", "info");
   }, [squad.formation, notify]);
 
@@ -356,7 +473,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setSeedState(value);
   }, []);
 
-  const simulate = useCallback(
+  const startRound = useCallback(
     (customSeed?: number) => {
       const activeSeed = customSeed ?? seed;
       const currentLineup = toLineup(squad);
@@ -373,61 +490,111 @@ export function GameProvider({ children }: { children: ReactNode }) {
         return false;
       }
 
-      const simulation = simulateRound({
+      const simulation = simulateWindowedRound({
         fixtures: getRoundFixtures(1),
         players: PLAYERS,
         clubsById: CLUBS_BY_ID,
         seed: activeSeed,
       });
 
-      const settlement = settleRound({
-        lineup: currentLineup,
-        playersById: PLAYERS_BY_ID,
-        statsByPlayerId: simulation.statsByPlayerId,
-      });
-
-      const priceChanges: Record<string, RoundPriceChange> = {};
-      for (const id of selectedIds(squad)) {
-        const player = PLAYERS_BY_ID[id];
-        if (!player) continue;
-
-        const stats = simulation.statsByPlayerId[id] ?? emptyStats(id);
-        const score = scorePlayer(stats, player.position);
-        const change = nextPrice({
-          currentPrice: player.price,
-          score,
-          expectedScore: expectedScore(player.position, player.price),
-          demand: demandFor(id),
-        });
-
-        priceChanges[id] = { playerId: id, ...change };
-      }
-
-      const topScorers = Object.values(simulation.statsByPlayerId)
-        .map((stats) => {
-          const player = PLAYERS_BY_ID[stats.playerId];
-          return player
-            ? { playerId: player.id, points: scorePlayer(stats, player.position) }
-            : null;
-        })
-        .filter((entry): entry is { playerId: string; points: number } => entry !== null)
-        .sort((a, b) => b.points - a.points)
-        .slice(0, 10);
-
       setSeedState(activeSeed);
-      setRoundResult({
+      setRound({
         seed: activeSeed,
-        round: 1,
-        matches: simulation.matches,
-        settlement,
-        priceChanges,
-        topScorers,
+        windows: simulation.windows,
+        revealed: 0,
+        statsByPlayerId: {},
+        matches: [],
+        lineup: currentLineup,
+        subs: [],
+        finished: false,
       });
-      notify(`Rodada simulada: ${formatNumber(settlement.total, 1)} pontos.`, "success");
+      notify(
+        `Rodada iniciada: ${simulation.windows.length} janelas de horário.`,
+        "info",
+      );
       return true;
     },
     [squad, seed, notify],
   );
+
+  const advanceWindow = useCallback(() => {
+    setRound((current) => {
+      if (!current || current.finished) return current;
+
+      const nextWindow = current.windows[current.revealed];
+      if (!nextWindow) return { ...current, finished: true };
+
+      const revealed = current.revealed + 1;
+
+      return {
+        ...current,
+        revealed,
+        statsByPlayerId: {
+          ...current.statsByPlayerId,
+          ...nextWindow.statsByPlayerId,
+        },
+        matches: [...current.matches, ...nextWindow.matches],
+        finished: revealed >= current.windows.length,
+      };
+    });
+  }, []);
+
+  const applyRoundSub = useCallback(
+    (outId: string, inId: string): boolean => {
+      if (!round) {
+        notify("Inicie a rodada primeiro.", "error");
+        return false;
+      }
+
+      if (round.finished) {
+        notify("A rodada já terminou.", "error");
+        return false;
+      }
+
+      if (round.revealed === 0) {
+        notify(
+          "As substituições passam a valer depois da primeira janela. Antes disso, ajuste a escalação.",
+          "error",
+        );
+        return false;
+      }
+
+      const outStats = round.statsByPlayerId[outId];
+      const outLocked = lockedPlayerIds.has(outId);
+      const allowCaptainOut =
+        outId === round.lineup.captainId &&
+        outLocked &&
+        (outStats?.minutes ?? 0) === 0;
+
+      const result = applyManualSubstitution({
+        lineup: round.lineup,
+        outId,
+        inId,
+        playersById: PLAYERS_BY_ID,
+        lockedPlayerIds,
+        usedSubstitutions: round.subs.length,
+        allowCaptainOut,
+      });
+
+      if (result.error) {
+        notify(result.error, "error");
+        return false;
+      }
+
+      setRound({
+        ...round,
+        lineup: result.lineup,
+        subs: [...round.subs, { outId, inId, kind: "manual" }],
+      });
+      notify("Substituição feita.", "success");
+      return true;
+    },
+    [round, lockedPlayerIds, notify],
+  );
+
+  const resetRound = useCallback(() => {
+    setRound(null);
+  }, []);
 
   const value: GameContextValue = {
     squad,
@@ -438,17 +605,25 @@ export function GameProvider({ children }: { children: ReactNode }) {
     filledCount,
     isComplete,
     isValid,
-    roundResult,
+    round,
+    roundSettlement,
+    priceChanges,
+    lockedPlayerIds,
+    currentWindow,
     seed,
     setSeed,
     setFormation,
     assignPlayer,
+    assignToArea,
     assignToFirstSlot,
     removePlayer,
     setCaptain,
     setVice,
     resetSquad,
-    simulate,
+    startRound,
+    advanceWindow,
+    applyRoundSub,
+    resetRound,
     notify,
   };
 

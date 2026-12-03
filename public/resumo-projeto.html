@@ -674,10 +674,10 @@
             </thead>
             <tbody>
               <tr><td>Capitão joga (mesmo negativo)</td><td><b>Travado</b></td><td>Normal</td><td class="positive">Capitão</td></tr>
-              <tr><td>Capitão não joga</td><td>0, coberto pelo banco</td><td>×2</td><td class="positive">Vice</td></tr>
+              <tr><td>Capitão não joga</td><td>0 (pode sair por troca manual, se não jogou)</td><td>×2</td><td class="positive">Vice</td></tr>
               <tr><td>Capitão e vice não jogam</td><td>0</td><td>0</td><td class="negative">Ninguém</td></tr>
               <tr><td>Vice é substituído</td><td>—</td><td>Sai</td><td class="negative">Ninguém</td></tr>
-              <tr><td>Capitão não joga e é coberto</td><td>Sai</td><td>×2</td><td class="positive">Vice</td></tr>
+              <tr><td>Capitão não joga e sai por troca manual</td><td>Sai</td><td>×2</td><td class="positive">Vice</td></tr>
             </tbody>
           </table>
         </div>
@@ -690,9 +690,10 @@
       <h3>Substituições</h3>
       <ul class="list">
         <li><b>3 manuais por rodada</b>, só antes do jogo de quem entra começar.</li>
-        <li>Pode tirar titular que já jogou (perde os pontos), <b>exceto o capitão</b>.</li>
-        <li><b>Automáticas</b> no fechamento da rodada para quem fez 0 minutos, respeitando a formação; não gastam as 3.</li>
+        <li>Pode tirar titular que já jogou (perde os pontos). O capitão só sai depois que o time dele jogar e ele fizer 0 minutos.</li>
+        <li><b>Não há substituição automática:</b> quem fica com 0 minutos pontua 0 e só sai por troca manual.</li>
         <li>A escalação trava <b>jogador por jogador</b>, no apito inicial de cada partida.</li>
+        <li>A rodada avança por <b>janela de horário</b>; jogos do mesmo horário são simulados juntos.</li>
       </ul>
     </section>
 
@@ -850,11 +851,11 @@
       <div class="grid grid-2">
         <div class="card">
           <h4>Relógio acelerado</h4>
-          <p>Avança 15 minutos, um jogo ou a rodada inteira. Dá para ver o travamento escalonado e as substituições no limite.</p>
+          <p>Avança por janela de horário: os jogos do mesmo horário rodam juntos, e você decide as trocas entre as janelas.</p>
         </div>
         <div class="card">
           <h4>Cenários</h4>
-          <p>Rodada normal, lesões, expulsões, 0 a 0 e goleada. Testa as 10 formações e a substituição automática.</p>
+          <p>Rodada normal, lesões, expulsões, 0 a 0 e goleada. Testa as 10 formações e as substituições manuais entre janelas.</p>
         </div>
         <div class="card">
           <h4>Sandbox isolado</h4>

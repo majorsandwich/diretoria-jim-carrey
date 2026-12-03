@@ -12,19 +12,19 @@ export function formationSlots(formation: FormationId): Slot[] {
   const slots: Slot[] = [{ id: "GOL", label: "GOL", positions: ["GOL"] }];
 
   if (spec.defenders === 3) {
-    slots.push({ id: "DEF-1", label: "ZAG", positions: ["ZAG"] });
+    slots.push({ id: "DEF-1", label: "ZAG/LAT", positions: ["ZAG", "LAT"] });
     slots.push({ id: "DEF-2", label: "ZAG", positions: ["ZAG"] });
-    slots.push({ id: "DEF-3", label: "ZAG/LAT", positions: ["ZAG", "LAT"] });
+    slots.push({ id: "DEF-3", label: "ZAG", positions: ["ZAG"] });
   } else if (spec.defenders === 4) {
-    slots.push({ id: "DEF-1", label: "ZAG", positions: ["ZAG"] });
-    slots.push({ id: "DEF-2", label: "ZAG", positions: ["ZAG"] });
-    slots.push({ id: "DEF-3", label: "LAT", positions: ["LAT"] });
-    slots.push({ id: "DEF-4", label: "LAT", positions: ["LAT"] });
-  } else {
-    slots.push({ id: "DEF-1", label: "ZAG", positions: ["ZAG"] });
+    slots.push({ id: "DEF-1", label: "LAT", positions: ["LAT"] });
     slots.push({ id: "DEF-2", label: "ZAG", positions: ["ZAG"] });
     slots.push({ id: "DEF-3", label: "ZAG", positions: ["ZAG"] });
     slots.push({ id: "DEF-4", label: "LAT", positions: ["LAT"] });
+  } else {
+    slots.push({ id: "DEF-1", label: "LAT", positions: ["LAT"] });
+    slots.push({ id: "DEF-2", label: "ZAG", positions: ["ZAG"] });
+    slots.push({ id: "DEF-3", label: "ZAG", positions: ["ZAG"] });
+    slots.push({ id: "DEF-4", label: "ZAG", positions: ["ZAG"] });
     slots.push({ id: "DEF-5", label: "LAT", positions: ["LAT"] });
   }
 

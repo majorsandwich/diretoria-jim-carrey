@@ -4,12 +4,12 @@ import { hasErrors, validateLineup, validateStartingXI } from "../lineup";
 import { emptyStats, scorePlayer } from "../scoring";
 import {
   applyManualSubstitution,
-  autoSubstitute,
   resolveDoubledPlayer,
 } from "../substitution";
 import { settleRound } from "../settle";
 import { initialPrice, nextPrice } from "../pricing";
-import { simulateRound } from "../simulation";
+import { simulateRound, simulateWindowedRound } from "../simulation";
+import { formationSlots } from "../slots";
 import type { FormationId, Lineup, PlayerMatchStats, Position } from "../types";
 import { CLUBS, CLUBS_BY_ID, FIXTURES, PLAYERS, PLAYERS_BY_ID } from "@/lib/data/seed";
 
@@ -84,6 +84,27 @@ describe("formações", () => {
     expect(isValidDefenseComposition(5, 2, 3)).toBe(true);
     expect(isValidDefenseComposition(5, 3, 2)).toBe(false);
     expect(isValidDefenseComposition(5, 2, 2)).toBe(false);
+  });
+
+  it("ordena laterais nas pontas e zagueiros no centro", () => {
+    expect(formationSlots("4-3-3").slice(1, 5).map((slot) => slot.label)).toEqual([
+      "LAT",
+      "ZAG",
+      "ZAG",
+      "LAT",
+    ]);
+    expect(formationSlots("5-3-2").slice(1, 6).map((slot) => slot.label)).toEqual([
+      "LAT",
+      "ZAG",
+      "ZAG",
+      "ZAG",
+      "LAT",
+    ]);
+    expect(formationSlots("3-4-3").slice(1, 4).map((slot) => slot.label)).toEqual([
+      "ZAG/LAT",
+      "ZAG",
+      "ZAG",
+    ]);
   });
 });
 
@@ -194,7 +215,7 @@ describe("capitão", () => {
     expect(negativeCaptain?.finalPoints).toBe(-6);
   });
 
-  it("passa o bônus para o vice quando o capitão não joga", () => {
+  it("passa o bônus para o vice quando o capitão não joga, sem auto-sub", () => {
     const lineup = buildLineup("4-3-3");
     const stats = playedStats(lineup.starters);
     stats[lineup.captainId] = { ...emptyStats(lineup.captainId), minutes: 0 };
@@ -203,22 +224,20 @@ describe("capitão", () => {
       goals: 1,
     };
 
-    const benchStats = playedStats(lineup.bench);
     const settlement = settleRound({
       lineup,
       playersById: PLAYERS_BY_ID,
-      statsByPlayerId: { ...stats, ...benchStats },
+      statsByPlayerId: stats,
     });
 
     expect(settlement.doubledPlayerId).toBe(lineup.viceCaptainId);
-    expect(settlement.autoSubstitutions.some((sub) => sub.outId === lineup.captainId)).toBe(
-      true,
-    );
+    expect(settlement.lineup.starters).toContain(lineup.captainId);
 
-    const substitute = settlement.players.find(
-      (player) => player.playerId === settlement.autoSubstitutions[0]?.inId,
+    const captain = settlement.players.find(
+      (player) => player.playerId === lineup.captainId,
     );
-    expect(substitute?.multiplier).toBe(1);
+    expect(captain?.points).toBe(0);
+    expect(captain?.multiplier).toBe(1);
   });
 
   it("não dobra ninguém quando o vice foi substituído", () => {
@@ -241,7 +260,7 @@ describe("capitão", () => {
     const settlement = settleRound({
       lineup: { ...lineup, starters, bench },
       playersById: PLAYERS_BY_ID,
-      statsByPlayerId: { ...stats, ...playedStats(bench) },
+      statsByPlayerId: stats,
     });
 
     expect(settlement.doubledPlayerId).toBeNull();
@@ -379,21 +398,49 @@ describe("substituições", () => {
     expect(result.lineup.starters).toContain(inId);
   });
 
-  it("substitui automaticamente quem fez 0 minutos", () => {
+  it("não substitui automaticamente quem fez 0 minutos", () => {
     const lineup = buildLineup("4-3-3");
-    const stats = playedStats([...lineup.starters, ...lineup.bench]);
-    const outId = lineup.starters.find((id) => PLAYERS_BY_ID[id].position === "ZAG");
+    const stats = playedStats(lineup.starters);
+    const outId = lineup.starters.find((id) => PLAYERS_BY_ID[id].position === "ZAG")!;
+    stats[outId] = { ...emptyStats(outId), minutes: 0 };
 
-    stats[outId!] = { ...emptyStats(outId!), minutes: 0 };
-
-    const result = autoSubstitute({
+    const settlement = settleRound({
       lineup,
       playersById: PLAYERS_BY_ID,
       statsByPlayerId: stats,
     });
 
-    expect(result.substitutions.some((sub) => sub.outId === outId)).toBe(true);
-    expect(result.lineup.starters).not.toContain(outId);
+    const stayed = settlement.players.find((player) => player.playerId === outId);
+    expect(stayed?.points).toBe(0);
+    expect(settlement.lineup.starters).toContain(outId);
+  });
+
+  it("só libera a saída do capitão com allowCaptainOut", () => {
+    const lineup = buildLineup("4-3-3");
+    const captain = lineup.captainId;
+    const inId = lineup.bench.find(
+      (id) => PLAYERS_BY_ID[id].position === PLAYERS_BY_ID[captain].position,
+    )!;
+
+    const blocked = applyManualSubstitution({
+      lineup,
+      outId: captain,
+      inId,
+      playersById: PLAYERS_BY_ID,
+      usedSubstitutions: 0,
+    });
+    expect(blocked.error).toMatch(/capitão/);
+
+    const allowed = applyManualSubstitution({
+      lineup,
+      outId: captain,
+      inId,
+      playersById: PLAYERS_BY_ID,
+      usedSubstitutions: 0,
+      allowCaptainOut: true,
+    });
+    expect(allowed.error).toBeNull();
+    expect(allowed.lineup.starters).not.toContain(captain);
   });
 });
 
@@ -459,5 +506,51 @@ describe("dados e simulação", () => {
     );
 
     expect(playerGoals).toBe(matchGoals);
+  });
+
+  it("gera estatísticas de temporada para todos os jogadores", () => {
+    for (const player of PLAYERS) {
+      expect(player.seasonStats.average).toBeGreaterThan(0);
+      expect(player.seasonStats.total).toBeGreaterThan(0);
+      expect(player.seasonStats.topScout.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("agrupa a rodada por janela de horário", () => {
+    const input = {
+      fixtures: FIXTURES.filter((fixture) => fixture.round === 1),
+      players: PLAYERS,
+      clubsById: CLUBS_BY_ID,
+      seed: 2027,
+    };
+
+    const full = simulateRound(input);
+    const windowed = simulateWindowedRound(input);
+
+    expect(windowed.windows.length).toBeGreaterThan(1);
+    expect(
+      windowed.windows.reduce((sum, window) => sum + window.matches.length, 0),
+    ).toBe(full.matches.length);
+
+    const kickoffs = windowed.windows.map((window) => window.kickoff);
+    expect(new Set(kickoffs).size).toBe(kickoffs.length);
+
+    for (const window of windowed.windows) {
+      expect(window.fixtures.every((fixture) => fixture.kickoff === window.kickoff)).toBe(
+        true,
+      );
+      expect(window.matches.length).toBe(window.fixtures.length);
+
+      const clubIds = new Set(
+        window.fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]),
+      );
+      expect(
+        Object.keys(window.statsByPlayerId).every((id) =>
+          clubIds.has(PLAYERS_BY_ID[id].clubId),
+        ),
+      ).toBe(true);
+    }
+
+    expect(windowed).toEqual(simulateWindowedRound(input));
   });
 });

@@ -15,6 +15,20 @@ export type SimulationResult = {
   statsByPlayerId: Record<string, PlayerMatchStats>;
 };
 
+export type SimulatedWindow = {
+  index: number;
+  kickoff: string;
+  fixtures: Fixture[];
+  matches: SimulatedMatch[];
+  statsByPlayerId: Record<string, PlayerMatchStats>;
+};
+
+export type WindowedSimulation = {
+  windows: SimulatedWindow[];
+  matches: SimulatedMatch[];
+  statsByPlayerId: Record<string, PlayerMatchStats>;
+};
+
 const SCORER_WEIGHT: Record<Position, number> = {
   GOL: 0.01,
   LAT: 0.15,
@@ -171,4 +185,56 @@ export function simulateRound(args: {
   }
 
   return { matches, statsByPlayerId };
+}
+
+/**
+ * Roda a rodada inteira e agrupa por janela de horário.
+ * Jogos no mesmo kickoff entram juntos; janelas nunca se misturam.
+ */
+export function simulateWindowedRound(args: {
+  fixtures: Fixture[];
+  players: Player[];
+  clubsById: Record<string, Club>;
+  seed: number;
+}): WindowedSimulation {
+  const full = simulateRound(args);
+  const playersById: Record<string, Player> = Object.fromEntries(
+    args.players.map((player) => [player.id, player]),
+  );
+
+  const byKickoff = new Map<string, Fixture[]>();
+  for (const fixture of args.fixtures) {
+    const list = byKickoff.get(fixture.kickoff) ?? [];
+    list.push(fixture);
+    byKickoff.set(fixture.kickoff, list);
+  }
+
+  const windows: SimulatedWindow[] = [...byKickoff.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([kickoff, fixtures], index) => {
+      const matchIds = new Set(fixtures.map((fixture) => fixture.id));
+      const clubIds = new Set(
+        fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]),
+      );
+
+      const statsByPlayerId: Record<string, PlayerMatchStats> = Object.fromEntries(
+        Object.entries(full.statsByPlayerId).filter(([playerId]) =>
+          clubIds.has(playersById[playerId]?.clubId ?? ""),
+        ),
+      );
+
+      return {
+        index,
+        kickoff,
+        fixtures,
+        matches: full.matches.filter((match) => matchIds.has(match.fixture.id)),
+        statsByPlayerId,
+      };
+    });
+
+  return {
+    windows,
+    matches: full.matches,
+    statsByPlayerId: full.statsByPlayerId,
+  };
 }

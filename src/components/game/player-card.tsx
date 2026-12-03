@@ -85,6 +85,10 @@ export function PlayerCard({
         <p className="mt-0.5 truncate text-[10.5px] text-muted">
           {club?.name ?? "Clube"} · <span className="text-ink-soft">{player.position}</span>
         </p>
+        <p className="mt-1 truncate text-[9px] text-muted">
+          Média {player.seasonStats.average.toFixed(1)} · Últ.{" "}
+          {player.seasonStats.last.toFixed(1)} · {player.seasonStats.topScout}
+        </p>
       </div>
 
       <div className="mt-auto flex items-end justify-between gap-2 pt-3">

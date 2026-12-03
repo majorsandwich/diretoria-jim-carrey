@@ -149,7 +149,7 @@ export function AppShell({ session }: { session: Session }) {
           <main className="flex-1 p-4 pb-24 sm:p-6 lg:pb-8">
             {tab === "overview" ? <Overview name={session.name} onNavigate={setTab} /> : null}
             {tab === "market" ? <MarketTab /> : null}
-            {tab === "squad" ? <SquadTab onSimulated={() => setTab("round")} /> : null}
+            {tab === "squad" ? <SquadTab onStarted={() => setTab("round")} /> : null}
             {tab === "round" ? <RoundTab onGoToSquad={() => setTab("squad")} /> : null}
             {tab === "leagues" ? <LeaguesTab /> : null}
             {tab === "admin" ? <AdminTab /> : null}
@@ -190,10 +190,10 @@ function Overview({
   name: string;
   onNavigate: (tab: TabKey) => void;
 }) {
-  const { squad, filledCount, remaining, spent, isValid, isComplete, roundResult } = useGame();
+  const { squad, filledCount, remaining, spent, isValid, isComplete, round, roundSettlement } = useGame();
   const captain = squad.captainId ? PLAYERS_BY_ID[squad.captainId] : null;
   const vice = squad.viceCaptainId ? PLAYERS_BY_ID[squad.viceCaptainId] : null;
-  const total = roundResult?.settlement.total;
+  const total = roundSettlement?.total;
 
   return (
     <div className="animate-fade-up space-y-5">
@@ -225,7 +225,7 @@ function Overview({
         <Stat
           label="Pontos"
           value={total !== undefined ? formatNumber(total, 1) : "—"}
-          hint={roundResult ? `seed ${roundResult.seed}` : "simule a rodada 1"}
+          hint={round ? `seed ${round.seed}` : "inicie a rodada 1"}
         />
       </div>
 
@@ -235,28 +235,34 @@ function Overview({
           <div className="relative">
             <div className="flex items-center gap-2">
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-lime/10 text-lime">
-                {roundResult ? <TrendingUp className="h-4 w-4" /> : <Swords className="h-4 w-4" />}
+                {round ? <TrendingUp className="h-4 w-4" /> : <Swords className="h-4 w-4" />}
               </span>
               <h2 className="font-display text-lg font-bold">
-                {roundResult
-                  ? `Rodada 1: ${formatNumber(roundResult.settlement.total, 1)} pontos`
-                  : "Seu primeiro time começa aqui"}
+                {round
+                  ? round.finished
+                    ? `Rodada encerrada: ${formatNumber(total ?? 0, 1)} pontos`
+                    : `Rodada em andamento: ${formatNumber(total ?? 0, 1)} pontos`
+                  : isComplete
+                    ? "Seu time está pronto"
+                    : "Seu primeiro time começa aqui"}
               </h2>
             </div>
 
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
-              {roundResult
-                ? `A simulação usou a seed ${roundResult.seed}, com ${roundResult.matches.length} jogos e ${roundResult.settlement.autoSubstitutions.length} substituições automáticas. Veja os scouts e a valorização.`
-                : "São 11 titulares e 5 reservas, um por posição, com F$ 1.000. Escolha uma das 10 formações, defina o capitão e o vice — e deixe o resto com o motor de pontuação."}
+              {round
+                ? `A rodada está ${round.finished ? "encerrada" : "em andamento"}: ${round.revealed} de ${round.windows.length} janelas simuladas e ${round.subs.length} substituições manuais. Veja os scouts e a valorização.`
+                : isComplete
+                  ? "Você já tem os 16 jogadores e o capitão definido. Inicie a rodada para acompanhar janela por janela e fazer suas substituições."
+                  : "São 11 titulares e 5 reservas, um por posição, com F$ 1.000. Escolha uma das 10 formações, defina o capitão e o vice — e deixe o resto com o motor de pontuação."}
             </p>
 
             <div className="mt-5 flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => onNavigate(roundResult ? "round" : "squad")}
+                onClick={() => onNavigate(round ? "round" : "squad")}
                 className="inline-flex h-10 items-center gap-2 rounded-xl bg-lime px-4 text-xs font-semibold text-bg transition hover:bg-[#c9ff6a]"
               >
-                {roundResult ? "Ver rodada" : "Montar elenco"}{" "}
+                {round ? "Ver rodada" : isComplete ? "Revisar elenco" : "Montar elenco"}{" "}
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <button

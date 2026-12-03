@@ -23,8 +23,8 @@ const PRIVATE_LEAGUES = [
 ];
 
 export function LeaguesTab() {
-  const { roundResult, notify } = useGame();
-  const myPoints = roundResult?.settlement.total ?? 0;
+  const { roundSettlement, notify } = useGame();
+  const myPoints = roundSettlement?.total ?? 0;
 
   const standings = [
     ...BASE_STANDINGS,
@@ -155,9 +155,9 @@ export function LeaguesTab() {
                   : "border-danger/25 bg-danger/[0.06] text-danger",
             )}
           >
-            {roundResult
-              ? `${h2hResult} na simulação.`
-              : "Simule a rodada para ver o resultado do confronto."}
+            {roundSettlement
+              ? `${h2hResult} na rodada.`
+              : "Inicie a rodada para ver o resultado do confronto."}
           </div>
 
           <p className="mt-3 text-[9.5px] leading-relaxed text-muted">

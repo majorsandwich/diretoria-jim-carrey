@@ -29,3 +29,28 @@ export function initials(name: string) {
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
 }
+
+const TZ = "America/Sao_Paulo";
+const weekdayFormat = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: TZ,
+  weekday: "short",
+});
+const dayMonthFormat = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: TZ,
+  day: "2-digit",
+  month: "2-digit",
+});
+const timeFormat = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: TZ,
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+export function formatKickoff(iso: string, long = false) {
+  const date = new Date(iso);
+  const weekday = weekdayFormat.format(date).replace(".", "");
+  const time = timeFormat.format(date);
+
+  if (!long) return `${weekday} ${time}`;
+  return `${weekday}, ${dayMonthFormat.format(date)} · ${time}`;
+}

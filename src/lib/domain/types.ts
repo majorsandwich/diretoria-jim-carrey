@@ -24,6 +24,21 @@ export type Club = {
   colors: [string, string];
 };
 
+export type ScoutLabel =
+  | "Gols"
+  | "Assistências"
+  | "Desarmes"
+  | "Defesas"
+  | "SG"
+  | "Finalizações";
+
+export type PlayerSeasonStats = {
+  average: number;
+  total: number;
+  last: number;
+  topScout: ScoutLabel;
+};
+
 export type Player = {
   id: string;
   name: string;
@@ -32,6 +47,7 @@ export type Player = {
   price: number;
   status: PlayerStatus;
   star: number;
+  seasonStats: PlayerSeasonStats;
 };
 
 export type Fixture = {
@@ -85,8 +101,7 @@ export type ValidationIssue = {
 export type SubstitutionRecord = {
   outId: string;
   inId: string;
-  kind: "manual" | "auto";
-  reason?: string;
+  kind: "manual";
 };
 
 export type ScoredPlayer = {
@@ -98,7 +113,6 @@ export type ScoredPlayer = {
 
 export type RoundSettlement = {
   lineup: Lineup;
-  autoSubstitutions: SubstitutionRecord[];
   doubledPlayerId: string | null;
   players: ScoredPlayer[];
   total: number;

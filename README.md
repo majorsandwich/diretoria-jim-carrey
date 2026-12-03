@@ -10,7 +10,8 @@ Fantasy de futebol para ~50 amigos, com foco no Brasileirão 2027.
 - Mercado com 160 jogadores, 20 clubes, busca, filtros e orçamento de F$ 1.000.
 - Escalação com 10 formações, 11 titulares + 5 reservas, capitão e vice.
 - Validação de formação, orçamento, banco, capitão e status dos jogadores.
-- Simulação determinística de rodada com scouts, capitão, substituições automáticas e valorização.
+- Simulação por janela de horário, com scouts, capitão, substituições manuais e valorização.
+- Sem substituição automática: 0 minutos pontua 0 e o banco só entra por troca manual.
 - Ligas: ranking global, H2H e prévia de ligas privadas.
 - Admin: simulação por seed, top 10 e prévia de preços.
 - 22 testes do motor de jogo.

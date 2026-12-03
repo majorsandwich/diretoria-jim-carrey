@@ -1,6 +1,6 @@
 import { roundTo } from "./math";
 import { emptyStats, scorePlayer } from "./scoring";
-import { autoSubstitute, resolveDoubledPlayer } from "./substitution";
+import { resolveDoubledPlayer } from "./substitution";
 import type {
   Lineup,
   Player,
@@ -16,16 +16,14 @@ export function settleRound(args: {
 }): RoundSettlement {
   const { lineup, playersById, statsByPlayerId } = args;
 
-  const auto = autoSubstitute({ lineup, playersById, statsByPlayerId });
-
   const doubledPlayerId = resolveDoubledPlayer({
-    starters: auto.lineup.starters,
+    starters: lineup.starters,
     captainId: lineup.captainId,
     viceCaptainId: lineup.viceCaptainId,
     statsByPlayerId,
   });
 
-  const players: ScoredPlayer[] = auto.lineup.starters
+  const players: ScoredPlayer[] = lineup.starters
     .map((playerId) => {
       const player = playersById[playerId];
       if (!player) return null;
@@ -49,8 +47,7 @@ export function settleRound(args: {
   );
 
   return {
-    lineup: auto.lineup,
-    autoSubstitutions: auto.substitutions,
+    lineup,
     doubledPlayerId,
     players,
     total,
