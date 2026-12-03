@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Diretoria Jim Carrey — Resumo do Projeto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0F0C;
+    --bg-2:#0E1511;
+    --surface:#111A14;
+    --surface-2:#15201A;
+    --line:rgba(233,240,234,.09);
+    --line-strong:rgba(233,240,234,.18);
+    --text:#E9F0EA;
+    --text-soft:#C6D4C9;
+    --muted:#8DA095;
+    --lime:#B8F24C;
+    --lime-soft:rgba(184,242,76,.10);
+    --yellow:#FFD34D;
+    --red:#FF7A7A;
+    --radius:18px;
+    --radius-sm:12px;
+    --max:1180px;
+    --display:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace;
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:28px}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--body);
+    font-size:15.5px;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background:
+      radial-gradient(900px 600px at 8% -8%, rgba(184,242,76,.10), transparent 60%),
+      radial-gradient(800px 600px at 100% 8%, rgba(255,211,77,.06), transparent 55%),
+      radial-gradient(700px 700px at 60% 110%, rgba(184,242,76,.05), transparent 60%);
+    z-index:0;
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    opacity:.35;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    z-index:0;
+  }
+  ::selection{background:var(--lime);color:#0A0F0C}
+  a{color:inherit}
+  img,svg{display:block;max-width:100%}
+
+  .progress{
+    position:fixed;
+    top:0;left:0;right:0;
+    height:2px;
+    background:linear-gradient(90deg,var(--lime),var(--yellow));
+    transform-origin:0 50%;
+    transform:scaleX(0);
+    z-index:50;
+  }
+
+  .layout{
+    position:relative;
+    z-index:1;
+    display:grid;
+    grid-template-columns:262px minmax(0,1fr);
+    max-width:1420px;
+    margin:0 auto;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    position:sticky;
+    top:0;
+    height:100vh;
+    padding:34px 22px 26px;
+    border-right:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    gap:26px;
+  }
+  .brand{display:flex;flex-direction:column;gap:8px}
+  .brand-mark{
+    display:inline-flex;align-items:center;gap:10px;
+    font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:-.01em;
+  }
+  .brand-mark .dot{
+    width:10px;height:10px;border-radius:3px;
+    background:linear-gradient(135deg,var(--lime),var(--yellow));
+    box-shadow:0 0 18px rgba(184,242,76,.45);
+  }
+  .brand small{color:var(--muted);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+  .nav{display:flex;flex-direction:column;gap:2px;overflow:auto;padding-right:4px}
+  .nav a{
+    display:flex;align-items:center;gap:10px;
+    padding:8px 10px;border-radius:9px;
+    color:var(--muted);text-decoration:none;
+    font-size:13px;font-weight:500;
+    transition:background .2s,color .2s,transform .2s;
+  }
+  .nav a .n{
+    font-family:var(--mono);font-size:10px;color:rgba(141,160,149,.7);
+    width:18px;flex:none;
+  }
+  .nav a:hover{color:var(--text);background:rgba(255,255,255,.035)}
+  .nav a.active{color:var(--text);background:var(--lime-soft)}
+  .nav a.active .n{color:var(--lime)}
+  .sidebar-foot{
+    margin-top:auto;padding-top:18px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:11px;line-height:1.5;
+  }
+  .sidebar-foot strong{color:var(--text-soft);font-weight:600}
+
+  /* ---------- Hero ---------- */
+  main{min-width:0}
+  .hero{
+    position:relative;
+    padding:72px 56px 46px;
+    border-bottom:1px solid var(--line);
+    overflow:hidden;
+  }
+  .hero-grid{
+    display:grid;
+    grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);
+    gap:56px;
+    align-items:center;
+  }
+  .kicker{
+    display:inline-flex;align-items:center;gap:9px;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--lime);
+    margin:0 0 18px;
+  }
+  .kicker::before{content:"";width:24px;height:1px;background:var(--lime);opacity:.7}
+  h1{
+    font-family:var(--display);
+    font-weight:800;
+    font-size:clamp(42px,5.6vw,78px);
+    line-height:.98;
+    letter-spacing:-.035em;
+    margin:0 0 10px;
+  }
+  h1 .thin{display:block;font-weight:500;color:var(--muted);font-size:.42em;letter-spacing:-.02em;margin-top:10px}
+  .hero-lead{
+    max-width:58ch;
+    color:var(--text-soft);
+    font-size:16.5px;
+    line-height:1.7;
+    margin:20px 0 26px;
+  }
+  .badges{display:flex;flex-wrap:wrap;gap:8px}
+  .badge{
+    display:inline-flex;align-items:center;gap:7px;
+    border:1px solid var(--line-strong);
+    background:rgba(255,255,255,.025);
+    color:var(--text-soft);
+    border-radius:999px;
+    padding:6px 12px;
+    font-size:11.5px;
+    font-weight:500;
+    letter-spacing:.01em;
+  }
+  .badge .bdot{width:5px;height:5px;border-radius:50%;background:var(--lime)}
+  .badge.gold .bdot{background:var(--yellow)}
+
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:10px;
+    margin-top:38px;
+    max-width:760px;
+  }
+  .stat{
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,.008));
+    border-radius:14px;
+    padding:14px 14px 12px;
+  }
+  .stat b{
+    display:block;font-family:var(--display);font-weight:800;
+    font-size:23px;letter-spacing:-.02em;line-height:1.1;
+  }
+  .stat span{display:block;color:var(--muted);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;margin-top:5px}
+
+  /* ---------- Pitch ---------- */
+  .pitch-card{
+    border:1px solid var(--line);
+    border-radius:22px;
+    padding:12px;
+    background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.008));
+    box-shadow:0 30px 80px -40px rgba(0,0,0,.9);
+  }
+  .pitch{
+    position:relative;
+    aspect-ratio:.78;
+    border-radius:14px;
+    overflow:hidden;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(184,242,76,.10), transparent 62%),
+      repeating-linear-gradient(0deg,#12251A 0 8.33%,#0F1F16 8.33% 16.66%);
+    border:1px solid rgba(184,242,76,.16);
+    padding:26px 16px 22px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+  }
+  .pitch::before{
+    content:"";position:absolute;inset:12px;border:1px solid rgba(255,255,255,.13);border-radius:8px;
+  }
+  .pitch::after{
+    content:"";position:absolute;left:50%;top:50%;width:86px;height:86px;
+    border:1px solid rgba(255,255,255,.13);border-radius:50%;transform:translate(-50%,-50%);
+  }
+  .pitch-line{position:absolute;left:12px;right:12px;top:50%;height:1px;background:rgba(255,255,255,.13)}
+  .pitch-box{position:absolute;left:50%;transform:translateX(-50%);width:46%;height:15%;border:1px solid rgba(255,255,255,.13)}
+  .pitch-box.top{top:12px;border-top:0;border-radius:0 0 8px 8px}
+  .pitch-box.bottom{bottom:12px;border-bottom:0;border-radius:8px 8px 0 0}
+  .pitch-row{position:relative;z-index:2;display:flex;justify-content:space-around;align-items:center;gap:5px}
+  .chip{
+    position:relative;
+    min-width:0;
+    flex:0 1 auto;
+    text-align:center;
+    border:1px solid rgba(255,255,255,.16);
+    background:rgba(8,13,10,.82);
+    backdrop-filter:blur(6px);
+    border-radius:8px;
+    padding:5px 7px 4px;
+    box-shadow:0 6px 16px rgba(0,0,0,.35);
+  }
+  .chip b{display:block;font-family:var(--display);font-weight:700;font-size:11.5px;line-height:1;color:#fff}
+  .chip span{display:block;font-size:7.5px;letter-spacing:.12em;color:var(--muted);margin-top:3px}
+  .chip.cap{border-color:rgba(255,211,77,.75);box-shadow:0 0 0 1px rgba(255,211,77,.28),0 8px 20px rgba(255,211,77,.16)}
+  .chip.cap::after{
+    content:"C";position:absolute;top:-7px;right:-6px;
+    width:14px;height:14px;border-radius:50%;
+    background:var(--yellow);color:#0A0F0C;
+    font-family:var(--display);font-weight:800;font-size:8px;
+    display:grid;place-items:center;
+  }
+  .pitch-label{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-top:10px;padding:0 4px;
+    color:var(--muted);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+  }
+  .pitch-label b{color:var(--lime);font-weight:600}
+
+  /* ---------- Sections ---------- */
+  .section{padding:54px 56px;border-bottom:1px solid var(--line)}
+  .section-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+  .section-num{
+    font-family:var(--mono);font-size:10.5px;color:var(--lime);
+    letter-spacing:.18em;flex:none;padding-top:5px;
+  }
+  h2{
+    font-family:var(--display);font-weight:800;
+    font-size:clamp(25px,3vw,36px);
+    letter-spacing:-.025em;line-height:1.1;margin:0;
+  }
+  .section-sub{color:var(--muted);max-width:70ch;margin:10px 0 30px;font-size:14.5px}
+  h3{
+    font-family:var(--display);font-weight:700;
+    font-size:17px;letter-spacing:-.01em;
+    margin:34px 0 12px;display:flex;align-items:center;gap:9px;
+  }
+  h3::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--lime);flex:none}
+  h3:first-of-type{margin-top:0}
+  p{margin:0 0 14px}
+  .lead{font-size:16.5px;color:var(--text-soft);max-width:72ch}
+
+  .grid{display:grid;gap:12px}
+  .grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .card{
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,.006));
+    border-radius:var(--radius);
+    padding:20px;
+  }
+  .card h4{
+    font-family:var(--display);font-weight:700;font-size:14.5px;
+    margin:0 0 7px;letter-spacing:-.01em;
+  }
+  .card p{margin:0;color:var(--muted);font-size:13.2px;line-height:1.6}
+  .card .ico{
+    display:inline-grid;place-items:center;
+    width:30px;height:30px;border-radius:9px;
+    background:var(--lime-soft);color:var(--lime);
+    font-family:var(--mono);font-size:11px;font-weight:600;
+    margin-bottom:13px;
+  }
+  .card.gold .ico{background:rgba(255,211,77,.10);color:var(--yellow)}
+
+  .list{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+  .list li{position:relative;padding-left:22px;color:var(--text-soft);font-size:14px}
+  .list li::before{
+    content:"";position:absolute;left:0;top:.62em;
+    width:9px;height:9px;border-radius:2px;
+    background:var(--lime-soft);border:1px solid rgba(184,242,76,.45);
+  }
+  .list li b{color:var(--text);font-weight:600}
+
+  .table-wrap{
+    border:1px solid var(--line);
+    border-radius:var(--radius-sm);
+    overflow:hidden;
+    background:rgba(0,0,0,.12);
+  }
+  .table-scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13.6px;min-width:520px}
+  thead th{
+    text-align:left;padding:11px 16px;
+    background:rgba(255,255,255,.035);
+    color:var(--muted);
+    font-size:10px;font-weight:600;
+    letter-spacing:.14em;text-transform:uppercase;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  tbody td{padding:11px 16px;border-top:1px solid var(--line);vertical-align:top}
+  tbody tr:hover td{background:rgba(184,242,76,.035)}
+  tbody tr.group-row td{
+    background:rgba(255,255,255,.025);
+    color:var(--lime);
+    font-family:var(--mono);font-size:10px;
+    letter-spacing:.16em;text-transform:uppercase;
+    padding:7px 16px;border-top:1px solid var(--line);
+  }
+  .num{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pos{color:var(--muted);font-size:11.5px;white-space:nowrap}
+  .positive{color:var(--lime)}
+  .negative{color:var(--red)}
+  .top{color:var(--yellow);font-weight:600}
+  .table-note{padding:11px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:11.5px}
+
+  .callout{
+    border-left:2px solid var(--lime);
+    background:linear-gradient(90deg,var(--lime-soft),transparent 85%);
+    padding:15px 18px;
+    border-radius:0 12px 12px 0;
+    color:var(--text-soft);
+    font-size:13.5px;
+    margin:18px 0 0;
+  }
+  .callout b{color:var(--text)}
+  .callout.gold{border-left-color:var(--yellow);background:linear-gradient(90deg,rgba(255,211,77,.09),transparent 85%)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;
+    border:1px solid var(--line-strong);
+    background:rgba(255,255,255,.02);
+    border-radius:999px;padding:5px 11px;
+    font-size:11.5px;color:var(--text-soft);
+  }
+  .pill .pdot{width:5px;height:5px;border-radius:50%;background:var(--lime);flex:none}
+  .pill.off .pdot{background:var(--muted)}
+  .pill.warn .pdot{background:var(--yellow)}
+  .pill.bad .pdot{background:var(--red)}
+
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13.5px}
+  .kv dt{color:var(--muted)}
+  .kv dd{margin:0;color:var(--text-soft)}
+
+  .timeline{position:relative;padding-left:26px;margin-top:8px}
+  .timeline::before{
+    content:"";position:absolute;left:6px;top:8px;bottom:10px;width:1px;
+    background:linear-gradient(180deg,var(--lime),rgba(184,242,76,.12));
+  }
+  .tl-item{position:relative;padding:0 0 24px 22px}
+  .tl-item::before{
+    content:"";position:absolute;left:-26px;top:5px;
+    width:13px;height:13px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--lime);
+    box-shadow:0 0 0 4px rgba(184,242,76,.07);
+  }
+  .tl-item:last-child{padding-bottom:0}
+  .tl-date{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--lime);text-transform:uppercase}
+  .tl-title{font-family:var(--display);font-weight:700;font-size:15.5px;margin:3px 0 3px}
+  .tl-desc{color:var(--muted);font-size:13px;line-height:1.6}
+
+  .screen-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .screen{
+    display:flex;gap:12px;align-items:flex-start;
+    border:1px solid var(--line);border-radius:12px;
+    padding:13px 14px;background:rgba(255,255,255,.018);
+  }
+  .screen .idx{
+    font-family:var(--mono);font-size:10px;color:var(--lime);
+    padding-top:2px;flex:none;
+  }
+  .screen b{display:block;font-family:var(--display);font-size:13.5px;font-weight:700;letter-spacing:-.01em}
+  .screen span{display:block;color:var(--muted);font-size:11.5px;line-height:1.5;margin-top:2px}
+
+  .footer{
+    padding:44px 56px 60px;
+    color:var(--muted);
+    font-size:12px;
+    display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
+    align-items:flex-end;
+  }
+  .footer b{color:var(--text-soft);font-weight:600}
+
+  .to-top{
+    display:inline-flex;align-items:center;gap:7px;
+    border:1px solid var(--line-strong);border-radius:999px;
+    padding:6px 12px;text-decoration:none;color:var(--muted);font-size:11.5px;
+    transition:color .2s,border-color .2s;
+  }
+  .to-top:hover{color:var(--text);border-color:rgba(184,242,76,.5)}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:1080px){
+    .layout{grid-template-columns:1fr}
+    .sidebar{
+      position:static;height:auto;
+      border-right:0;border-bottom:1px solid var(--line);
+      padding:20px 24px 14px;
+    }
+    .nav{flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:6px}
+    .nav a{white-space:nowrap;padding:6px 10px}
+    .nav a .n{display:none}
+    .sidebar-foot{display:none}
+    .hero{padding:48px 24px 36px}
+    .hero-grid{grid-template-columns:1fr;gap:36px}
+    .pitch-card{max-width:420px}
+    .section{padding:42px 24px}
+    .grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:820px){
+    .grid-3,.screen-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .footer{padding:36px 24px 48px}
+  }
+  @media (max-width:600px){
+    body{font-size:15px}
+    .grid-2,.grid-3,.grid-4,.screen-grid{grid-template-columns:1fr}
+    .hero{padding:38px 18px 30px}
+    .section{padding:36px 18px}
+    .footer{padding:30px 18px 40px;flex-direction:column;align-items:flex-start}
+    .section-head{justify-content:flex-start}
+    .table-scroll table{min-width:480px}
+  }
+
+  @media print{
+    body{background:#fff;color:#111}
+    body::before,body::after,.sidebar,.progress,.to-top{display:none}
+    .layout{display:block}
+    .hero,.section{padding:24px 0;border-color:#ddd}
+    .card,.table-wrap,.stat,.screen{border-color:#ddd;background:#fff}
+    h1,h2,h3,.tl-title,.card h4,.screen b{color:#111}
+    .section-sub,.card p,.tl-desc,.screen span,p,.list li{color:#333}
+    .badge,.pill{border-color:#ccc;color:#333}
+    a{text-decoration:none;color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<div class="layout">
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><span class="dot"></span> Diretoria Jim Carrey</div>
+      <small>Documento de produto · v1.0</small>
+    </div>
+
+    <nav class="nav" aria-label="Sumário">
+      <a href="#visao"><span class="n">01</span> Visão</a>
+      <a href="#regras"><span class="n">02</span> Regras</a>
+      <a href="#mercado"><span class="n">03</span> Mercado</a>
+      <a href="#pontuacao"><span class="n">04</span> Pontuação</a>
+      <a href="#status"><span class="n">05</span> Prováveis</a>
+      <a href="#ligas"><span class="n">06</span> Ligas</a>
+      <a href="#simulacao"><span class="n">07</span> Simulação</a>
+      <a href="#stack"><span class="n">08</span> Stack e custos</a>
+      <a href="#dados"><span class="n">09</span> Dados</a>
+      <a href="#telas"><span class="n">10</span> Telas</a>
+      <a href="#admin"><span class="n">11</span> Admin</a>
+      <a href="#cronograma"><span class="n">12</span> Cronograma</a>
+      <a href="#riscos"><span class="n">13</span> Riscos</a>
+      <a href="#fora"><span class="n">14</span> Fora do MVP</a>
+      <a href="#proximos"><span class="n">15</span> Próximos passos</a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <strong>Brasileirão 2027</strong><br>
+      Login via Discord · F$ 1.000<br>
+      Documento gerado em 03/12/2026.
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <main>
+
+    <!-- HERO -->
+    <header class="hero">
+      <div class="hero-grid">
+        <div>
+          <p class="kicker">Resumo do projeto</p>
+          <h1>
+            Diretoria<br>Jim Carrey
+            <span class="thin">Fantasy do Brasileirão 2027</span>
+          </h1>
+          <p class="hero-lead">
+            Um fantasy de futebol para ~50 amigos: liga global e ligas privadas,
+            três substituições por rodada, capitão que dobra pontos sem transferir o bônus,
+            mercado em Futereais e um modo simulação que roda a temporada inteira em segundos.
+          </p>
+          <div class="badges">
+            <span class="badge"><span class="bdot"></span>Brasileirão 2027</span>
+            <span class="badge"><span class="bdot"></span>Login via Discord</span>
+            <span class="badge gold"><span class="bdot"></span>F$ 1.000</span>
+            <span class="badge"><span class="bdot"></span>10 formações</span>
+            <span class="badge"><span class="bdot"></span>Modo simulação</span>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><b>11 + 5</b><span>Elenco</span></div>
+            <div class="stat"><b>3</b><span>Subs / rodada</span></div>
+            <div class="stat"><b>10</b><span>Formações</span></div>
+            <div class="stat"><b>38</b><span>Rodadas</span></div>
+          </div>
+        </div>
+
+        <div class="pitch-card">
+          <div class="pitch">
+            <div class="pitch-line"></div>
+            <div class="pitch-box top"></div>
+            <div class="pitch-box bottom"></div>
+
+            <div class="pitch-row">
+              <div class="chip"><b>9</b><span>ATA</span></div>
+              <div class="chip cap"><b>10</b><span>ATA</span></div>
+              <div class="chip"><b>11</b><span>ATA</span></div>
+            </div>
+            <div class="pitch-row">
+              <div class="chip"><b>7</b><span>MEI</span></div>
+              <div class="chip"><b>8</b><span>MEI</span></div>
+              <div class="chip"><b>5</b><span>MEI</span></div>
+            </div>
+            <div class="pitch-row">
+              <div class="chip"><b>2</b><span>LAT</span></div>
+              <div class="chip"><b>3</b><span>ZAG</span></div>
+              <div class="chip"><b>4</b><span>ZAG</span></div>
+              <div class="chip"><b>6</b><span>LAT</span></div>
+            </div>
+            <div class="pitch-row">
+              <div class="chip"><b>1</b><span>GOL</span></div>
+            </div>
+          </div>
+          <div class="pitch-label">
+            <span>4-3-3 · escalação</span>
+            <b>Capitão ×2</b>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 01 VISÃO -->
+    <section class="section" id="visao">
+      <div class="section-head"><span class="section-num">01</span><h2>Visão</h2></div>
+      <p class="section-sub">
+        O jogo pega o que o Cartola faz de melhor — scouts, mercado, liga global — e adiciona
+        o que o fantasy da Champions tem de mais divertido: substituições durante a rodada.
+        Só que com limite, com capitão que não passa o bônus e com ligas que os administradores moldam.
+      </p>
+
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="ico">01</div>
+          <h4>3 substituições com trava por jogador</h4>
+          <p>Cada jogador trava no apito inicial. Você só pode trocar por quem ainda não jogou, com limite de 3 por rodada.</p>
+        </div>
+        <div class="card gold">
+          <div class="ico">02</div>
+          <h4>Capitão testemunha</h4>
+          <p>O bônus é do jogador, não da vaga. Se o capitão não jogar, o vice assume o ×2. Quem entra no lugar nunca dobra.</p>
+        </div>
+        <div class="card">
+          <div class="ico">03</div>
+          <h4>Quatro formatos de liga</h4>
+          <p>Global, pontos corridos, H2H e mata-mata. O admin cria as privadas e escolhe o formato.</p>
+        </div>
+        <div class="card">
+          <div class="ico">04</div>
+          <h4>Preço transparente</h4>
+          <p>Além de subir e descer, a tela mostra o motivo: desempenho vs. expectativa e procura do mercado.</p>
+        </div>
+        <div class="card">
+          <div class="ico">05</div>
+          <h4>Modo simulação</h4>
+          <p>O mesmo motor do jogo real roda 38 rodadas em segundos para testar regras e calibrar preços.</p>
+        </div>
+        <div class="card">
+          <div class="ico">06</div>
+          <h4>Discord nativo</h4>
+          <p>Login, lembretes de escalação, ranking, resultados, comandos e corneta automática no servidor.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>Princípios do produto:</b> controle total da base de dados, auditoria de toda alteração,
+        nenhum scout subjetivo e um único time valendo para todas as ligas.
+      </div>
+    </section>
+
+    <!-- 02 REGRAS -->
+    <section class="section" id="regras">
+      <div class="section-head"><span class="section-num">02</span><h2>Regras fechadas</h2></div>
+      <p class="section-sub">
+        Tudo o que define a experiência de escalar, trocar, pontuar e competir. Estas regras
+        ficam configuráveis por temporada, mas nascem fechadas assim.
+      </p>
+
+      <h3>Elenco</h3>
+      <ul class="list">
+        <li><b>11 titulares + 5 reservas</b>, um reserva por posição: GOL, LAT, ZAG, MEI, ATA.</li>
+        <li>Orçamento inicial de <b>F$ 1.000</b> (Futereais), preço com 1 casa decimal.</li>
+        <li><b>Sem limite</b> de jogadores do mesmo clube por elenco.</li>
+        <li>Cinco posições. <b>Lateral não joga no meio-campo.</b></li>
+      </ul>
+
+      <h3>Formações</h3>
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Formação</th><th>DEF</th><th>MEI</th><th>ATA</th><th>Composição da defesa</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>3-4-3</b></td><td class="num">3</td><td class="num">4</td><td class="num">3</td><td class="pos">2 ZAG + 1 (ZAG ou LAT)</td></tr>
+              <tr><td><b>3-5-2</b></td><td class="num">3</td><td class="num">5</td><td class="num">2</td><td class="pos">2 ZAG + 1 (ZAG ou LAT)</td></tr>
+              <tr><td><b>3-6-1</b></td><td class="num">3</td><td class="num">6</td><td class="num">1</td><td class="pos">2 ZAG + 1 (ZAG ou LAT)</td></tr>
+              <tr><td><b>4-2-4</b></td><td class="num">4</td><td class="num">2</td><td class="num">4</td><td class="pos">2 ZAG + 2 LAT</td></tr>
+              <tr><td><b>4-3-3</b></td><td class="num">4</td><td class="num">3</td><td class="num">3</td><td class="pos">2 ZAG + 2 LAT</td></tr>
+              <tr><td><b>4-4-2</b></td><td class="num">4</td><td class="num">4</td><td class="num">2</td><td class="pos">2 ZAG + 2 LAT</td></tr>
+              <tr><td><b>4-5-1</b></td><td class="num">4</td><td class="num">5</td><td class="num">1</td><td class="pos">2 ZAG + 2 LAT</td></tr>
+              <tr><td><b>5-2-3</b></td><td class="num">5</td><td class="num">2</td><td class="num">3</td><td class="pos">3 ZAG + 2 LAT</td></tr>
+              <tr><td><b>5-3-2</b></td><td class="num">5</td><td class="num">3</td><td class="num">2</td><td class="pos">3 ZAG + 2 LAT</td></tr>
+              <tr><td><b>5-4-1</b></td><td class="num">5</td><td class="num">4</td><td class="num">1</td><td class="pos">3 ZAG + 2 LAT</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-note">Para usar 4 ou 5 atrás, o elenco precisa de 2 laterais. Quem não tem, fica nas formações com 3.</div>
+      </div>
+
+      <h3>Capitão e vice</h3>
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Situação</th><th>Capitão</th><th>Vice</th><th>Quem dobra</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Capitão joga (mesmo negativo)</td><td><b>Travado</b></td><td>Normal</td><td class="positive">Capitão</td></tr>
+              <tr><td>Capitão não joga</td><td>0, coberto pelo banco</td><td>×2</td><td class="positive">Vice</td></tr>
+              <tr><td>Capitão e vice não jogam</td><td>0</td><td>0</td><td class="negative">Ninguém</td></tr>
+              <tr><td>Vice é substituído</td><td>—</td><td>Sai</td><td class="negative">Ninguém</td></tr>
+              <tr><td>Capitão não joga e é coberto</td><td>Sai</td><td>×2</td><td class="positive">Vice</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="callout gold">
+        <b>Regra de ouro:</b> o bônus é do jogador, não da vaga. Substituto nunca dobra.
+        O capitão que entra em campo fica travado até o fim da rodada, mesmo com pontuação negativa.
+      </div>
+
+      <h3>Substituições</h3>
+      <ul class="list">
+        <li><b>3 manuais por rodada</b>, só antes do jogo de quem entra começar.</li>
+        <li>Pode tirar titular que já jogou (perde os pontos), <b>exceto o capitão</b>.</li>
+        <li><b>Automáticas</b> no fechamento da rodada para quem fez 0 minutos, respeitando a formação; não gastam as 3.</li>
+        <li>A escalação trava <b>jogador por jogador</b>, no apito inicial de cada partida.</li>
+      </ul>
+    </section>
+
+    <!-- 03 MERCADO -->
+    <section class="section" id="mercado">
+      <div class="section-head"><span class="section-num">03</span><h2>Mercado e Futereais</h2></div>
+      <p class="section-sub">
+        O mercado abre depois da atualização de preços da rodada anterior e fecha no primeiro jogo.
+        Dentro da janela, as transferências são ilimitadas e a venda é pelo preço do momento.
+      </p>
+
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="ico">A</div>
+          <h4>Preço inicial</h4>
+          <p>Fórmula por posição + força do clube + chance de ser titular + ajuste de estrela, com override manual no admin.</p>
+          <p style="margin-top:10px;color:var(--text-soft);font-size:12px">
+            Faixas de referência: GOL 20-40 · LAT/ZAG 20-60 · MEI 30-120 · ATA 30-300.
+          </p>
+        </div>
+        <div class="card gold">
+          <div class="ico">B</div>
+          <h4>Variação por rodada</h4>
+          <p>Desempenho vs. expectativa + procura (compras menos vendas). Teto de ±15% por rodada, piso de F$ 5 e teto de F$ 400.</p>
+          <p style="margin-top:10px;color:var(--text-soft);font-size:12px">
+            Meta de inflação da temporada: +15% a +25%, calibrada na simulação.
+          </p>
+        </div>
+        <div class="card">
+          <div class="ico">C</div>
+          <h4>Venda</h4>
+          <p>Pelo preço atual, sem taxa. Quem comprou barato e valorizou lucra Futereais. Especulação é parte do jogo.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>Transparência:</b> a tela mostra por que o preço mudou — por exemplo,
+        “+3,4 F$ · boa pontuação vs. expectativa + 412 compras”.
+      </div>
+    </section>
+
+    <!-- 04 PONTUAÇÃO -->
+    <section class="section" id="pontuacao">
+      <div class="section-head"><span class="section-num">04</span><h2>Pontuação</h2></div>
+      <p class="section-sub">
+        Tabela oficial do Cartola 2026, conferida em 09/11/2026. Ela é 100% objetiva:
+        não há scout subjetivo, então tudo pode ser calculado a partir dos dados da partida.
+      </p>
+
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Scout</th><th>Pontos</th><th>Posições</th></tr>
+            </thead>
+            <tbody>
+              <tr class="group-row"><td colspan="3">Ataque e criação</td></tr>
+              <tr><td>Gol</td><td class="num positive">+8,0</td><td class="pos">Todas</td></tr>
+              <tr><td>Assistência</td><td class="num positive">+5,0</td><td class="pos">Todas</td></tr>
+              <tr><td>Finalização na trave</td><td class="num positive">+3,0</td><td class="pos">Exceto GOL</td></tr>
+              <tr><td>Finalização defendida</td><td class="num positive">+1,2</td><td class="pos">Exceto GOL</td></tr>
+              <tr><td>Finalização para fora</td><td class="num positive">+0,8</td><td class="pos">Exceto GOL</td></tr>
+              <tr><td>Falta sofrida</td><td class="num positive">+0,5</td><td class="pos">Todas</td></tr>
+              <tr><td>Pênalti sofrido</td><td class="num positive">+1,0</td><td class="pos">Todas</td></tr>
+              <tr><td>Impedimento</td><td class="num negative">−0,1</td><td class="pos">Exceto GOL</td></tr>
+              <tr><td>Pênalti perdido (bola fora)</td><td class="num negative">−3,2</td><td class="pos">Todas</td></tr>
+              <tr><td>Pênalti perdido (defendido)</td><td class="num negative">−2,8</td><td class="pos">Todas</td></tr>
+              <tr><td>Pênalti perdido (na trave)</td><td class="num negative">−1,0</td><td class="pos">Todas</td></tr>
+
+              <tr class="group-row"><td colspan="3">Defesa</td></tr>
+              <tr><td>SG (jogo sem sofrer gol)</td><td class="num positive">+5,0</td><td class="pos">GOL, LAT, ZAG</td></tr>
+              <tr><td>Defesa de pênalti</td><td class="num positive">+7,0</td><td class="pos">GOL</td></tr>
+              <tr><td>Defesa</td><td class="num positive">+1,3</td><td class="pos">GOL</td></tr>
+              <tr><td>Desarme</td><td class="num positive">+1,5</td><td class="pos">Todas</td></tr>
+              <tr><td>Gol contra</td><td class="num negative">−3,0</td><td class="pos">Todas</td></tr>
+              <tr><td>Gol sofrido</td><td class="num negative">−1,0</td><td class="pos">GOL</td></tr>
+
+              <tr class="group-row"><td colspan="3">Disciplina</td></tr>
+              <tr><td>Cartão vermelho</td><td class="num negative">−3,0</td><td class="pos">Todas</td></tr>
+              <tr><td>Cartão amarelo</td><td class="num negative">−1,0</td><td class="pos">Todas</td></tr>
+              <tr><td>Falta cometida</td><td class="num negative">−0,3</td><td class="pos">Todas</td></tr>
+              <tr><td>Pênalti cometido</td><td class="num negative">−1,0</td><td class="pos">Todas</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-note">Valores versionados por temporada e editáveis no painel admin. O capitão dobra o total, inclusive os negativos.</div>
+      </div>
+    </section>
+
+    <!-- 05 STATUS -->
+    <section class="section" id="status">
+      <div class="section-head"><span class="section-num">05</span><h2>Status e prováveis</h2></div>
+      <p class="section-sub">
+        Saber quem são os prováveis é parte da graça. Cada jogador tem um status por rodada,
+        atualizado com as escalações divulgadas cerca de 1 hora antes e corrigido pelo admin quando necessário.
+      </p>
+
+      <div class="chips">
+        <span class="pill"><span class="pdot"></span>Provável</span>
+        <span class="pill warn"><span class="pdot"></span>Dúvida</span>
+        <span class="pill off"><span class="pdot"></span>Suspenso</span>
+        <span class="pill bad"><span class="pdot"></span>Lesionado</span>
+        <span class="pill off"><span class="pdot"></span>Fora</span>
+      </div>
+
+      <div class="callout">
+        O status aparece no mercado e na tela de escalação, com destaque para quem está fora.
+        Em caso de divergência, o admin sobrescreve e a alteração fica registrada na auditoria.
+      </div>
+    </section>
+
+    <!-- 06 LIGAS -->
+    <section class="section" id="ligas">
+      <div class="section-head"><span class="section-num">06</span><h2>Ligas</h2></div>
+      <p class="section-sub">
+        Uma liga global para todo mundo e ligas privadas criadas pelos administradores.
+        O mesmo time vale para todas — o que muda é o formato da disputa.
+      </p>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="ico">G</div>
+          <h4>Liga global</h4>
+          <p>Todos os usuários, 38 rodadas, ranking por pontos. É a espinha dorsal do jogo.</p>
+        </div>
+        <div class="card gold">
+          <div class="ico">P</div>
+          <h4>Ligas privadas</h4>
+          <p>Só o admin cria. Entrada por convite ou permissão. O admin escolhe o formato e o tamanho.</p>
+        </div>
+      </div>
+
+      <h3>Formatos</h3>
+      <div class="grid grid-4">
+        <div class="card"><h4>Pontos corridos</h4><p>Ranking por soma de pontos, como na liga global.</p></div>
+        <div class="card"><h4>H2H</h4><p>Um confronto por rodada. Vitória vale 3, empate vale 1.</p></div>
+        <div class="card"><h4>H2H + playoffs</h4><p>Fase regular e os melhores avançam para semifinal e final.</p></div>
+        <div class="card"><h4>Mata-mata</h4><p>Chaveamento eliminatório desde o início. Quem perde, sai.</p></div>
+      </div>
+
+      <div class="callout">
+        <b>Calendário gerado na criação:</b> com 20 times e playoffs, são 35 rodadas de fase regular
+        + 3 de playoffs (quartas, semifinal e final) = 38. O sistema mostra o encaixe antes de confirmar.
+      </div>
+    </section>
+
+    <!-- 07 SIMULAÇÃO -->
+    <section class="section" id="simulacao">
+      <div class="section-head"><span class="section-num">07</span><h2>Modo simulação</h2></div>
+      <p class="section-sub">
+        Uma ferramenta só para administradores. O mesmo motor do jogo real, trocando apenas a fonte
+        dos eventos — o que funciona na simulação funciona na temporada.
+      </p>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <h4>Relógio acelerado</h4>
+          <p>Avança 15 minutos, um jogo ou a rodada inteira. Dá para ver o travamento escalonado e as substituições no limite.</p>
+        </div>
+        <div class="card">
+          <h4>Cenários</h4>
+          <p>Rodada normal, lesões, expulsões, 0 a 0 e goleada. Testa as 10 formações e a substituição automática.</p>
+        </div>
+        <div class="card">
+          <h4>Sandbox isolado</h4>
+          <p>Roda em um branch descartável do Neon. Nada contamina a liga global, o mercado ou o histórico.</p>
+        </div>
+        <div class="card">
+          <h4>Determinístico</h4>
+          <p>Mesma seed, mesmo resultado. Bug reproduzível e calibração de preços rodada a rodada.</p>
+        </div>
+      </div>
+
+      <div class="callout gold">
+        <b>Também é o laboratório de preços:</b> simular 38 rodadas em segundos permite ajustar a
+        valorização antes de abrir a temporada e evitar inflação descontrolada.
+      </div>
+    </section>
+
+    <!-- 08 STACK -->
+    <section class="section" id="stack">
+      <div class="section-head"><span class="section-num">08</span><h2>Stack e custos</h2></div>
+      <p class="section-sub">
+        Tudo em TypeScript, com banco Postgres padrão e uma porta de saída clara.
+        Para ~50 amigos, o custo mensal começa em zero.
+      </p>
+
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Peça</th><th>Escolha</th><th>Custo</th></tr></thead>
+            <tbody>
+              <tr><td>Site e API</td><td>Next.js 15 + TypeScript + Tailwind/shadcn</td><td class="num positive">R$ 0</td></tr>
+              <tr><td>Banco</td><td>Neon Postgres + Drizzle ORM</td><td class="num positive">R$ 0</td></tr>
+              <tr><td>Login</td><td>Auth.js v5 + Discord (só membros do servidor)</td><td class="num positive">R$ 0</td></tr>
+              <tr><td>Coleta</td><td>GitHub Actions a cada 5 min + snapshots brutos</td><td class="num positive">R$ 0</td></tr>
+              <tr><td>Escudos</td><td>Vercel Blob</td><td class="num positive">R$ 0</td></tr>
+              <tr><td>Bot</td><td>Endpoint de interações na Vercel + webhooks</td><td class="num positive">R$ 0</td></tr>
+              <tr><td>Monitoramento</td><td>Sentry free</td><td class="num positive">R$ 0</td></tr>
+              <tr><td>Domínio</td><td>Registro anual</td><td class="num">~R$ 50/ano</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-note">Total: R$ 0/mês + domínio. Se o Sofascore bloquear ou a latência incomodar, um worker de R$ 25-30/mês resolve.</div>
+      </div>
+
+      <h3>Migração</h3>
+      <ul class="list">
+        <li><b>Banco:</b> é Postgres puro. Migrar é um dump e restore — minutos, não dias.</li>
+        <li><b>Login:</b> só Discord, sem senha. Guardamos o <b>discord_id</b>; a pessoa entra de novo e cai no mesmo perfil.</li>
+        <li><b>Código:</b> Drizzle e uma pasta isolada para o que for específico do provedor. Trocar é uma tarefa de ~1 dia.</li>
+      </ul>
+    </section>
+
+    <!-- 09 DADOS -->
+    <section class="section" id="dados">
+      <div class="section-head"><span class="section-num">09</span><h2>Modelo de dados</h2></div>
+      <p class="section-sub">
+        Três camadas para poder corrigir um scout errado e reprocessar a rodada sem efeitos colaterais.
+      </p>
+
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="ico">1</div>
+          <h4>Referência</h4>
+          <p>Competição, temporada, clubes, jogadores, status e preços. É o que o admin edita.</p>
+        </div>
+        <div class="card">
+          <div class="ico">2</div>
+          <h4>Eventos brutos</h4>
+          <p>Estatística de cada jogador por partida e o snapshot original. Imutável e auditável.</p>
+        </div>
+        <div class="card gold">
+          <div class="ico">3</div>
+          <h4>Estado derivado</h4>
+          <p>Pontos, escalação, patrimônio e ranking. Sempre recalculável a partir dos eventos.</p>
+        </div>
+      </div>
+
+      <h3>Entidades principais</h3>
+      <div class="chips">
+        <span class="pill"><span class="pdot"></span>users</span>
+        <span class="pill"><span class="pdot"></span>roles</span>
+        <span class="pill"><span class="pdot"></span>seasons</span>
+        <span class="pill"><span class="pdot"></span>clubs</span>
+        <span class="pill"><span class="pdot"></span>players</span>
+        <span class="pill"><span class="pdot"></span>player_status</span>
+        <span class="pill"><span class="pdot"></span>fixtures</span>
+        <span class="pill"><span class="pdot"></span>rounds</span>
+        <span class="pill"><span class="pdot"></span>player_match_stats</span>
+        <span class="pill"><span class="pdot"></span>scout_events</span>
+        <span class="pill"><span class="pdot"></span>squads</span>
+        <span class="pill"><span class="pdot"></span>squad_players</span>
+        <span class="pill"><span class="pdot"></span>lineups</span>
+        <span class="pill"><span class="pdot"></span>substitutions</span>
+        <span class="pill"><span class="pdot"></span>market_transactions</span>
+        <span class="pill"><span class="pdot"></span>price_history</span>
+        <span class="pill"><span class="pdot"></span>leagues</span>
+        <span class="pill"><span class="pdot"></span>league_members</span>
+        <span class="pill"><span class="pdot"></span>h2h_fixtures</span>
+        <span class="pill"><span class="pdot"></span>standings</span>
+        <span class="pill"><span class="pdot"></span>simulation_runs</span>
+        <span class="pill"><span class="pdot"></span>audit_log</span>
+        <span class="pill"><span class="pdot"></span>notifications</span>
+      </div>
+    </section>
+
+    <!-- 10 TELAS -->
+    <section class="section" id="telas">
+      <div class="section-head"><span class="section-num">10</span><h2>Telas</h2></div>
+      <p class="section-sub">Nove superfícies, todas responsivas e pensadas para escalar em menos de um minuto.</p>
+
+      <div class="screen-grid">
+        <div class="screen"><span class="idx">01</span><div><b>Login e landing</b><span>Entrada com Discord e apresentação do jogo.</span></div></div>
+        <div class="screen"><span class="idx">02</span><div><b>Onboarding</b><span>Nome do time, escudo e primeiros passos.</span></div></div>
+        <div class="screen"><span class="idx">03</span><div><b>Mercado</b><span>Filtros, cards, comparação e gráfico de preço.</span></div></div>
+        <div class="screen"><span class="idx">04</span><div><b>Escalação</b><span>Campo, banco, capitão e contador de substituições.</span></div></div>
+        <div class="screen"><span class="idx">05</span><div><b>Rodada ao vivo</b><span>Pontuação parcial, jogos e status de trava.</span></div></div>
+        <div class="screen"><span class="idx">06</span><div><b>Ligas</b><span>Global, privadas, tabela, H2H e playoffs.</span></div></div>
+        <div class="screen"><span class="idx">07</span><div><b>Perfil e histórico</b><span>Patrimônio, rodadas passadas e conquistas.</span></div></div>
+        <div class="screen"><span class="idx">08</span><div><b>Admin</b><span>Rodadas, scouts, preços, ligas, usuários e simulação.</span></div></div>
+        <div class="screen"><span class="idx">09</span><div><b>Bot no Discord</b><span>Lembretes, ranking, resultados e comandos.</span></div></div>
+      </div>
+    </section>
+
+    <!-- 11 ADMIN -->
+    <section class="section" id="admin">
+      <div class="section-head"><span class="section-num">11</span><h2>Admin: controle total</h2></div>
+      <p class="section-sub">
+        O painel é a garantia de que a base pode ser corrigida sem virar bagunça.
+        Toda alteração fica registrada.
+      </p>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <h4>Operação da base</h4>
+          <p>CRUD de jogadores e clubes, status de prováveis, preços com histórico, abrir e fechar rodada, importar e reprocessar scouts.</p>
+        </div>
+        <div class="card">
+          <h4>Correção com auditoria</h4>
+          <p>Corrigir um ponto ou uma estatística e recalcular a rodada inteira, com registro de quem alterou, quando e por quê.</p>
+        </div>
+        <div class="card">
+          <h4>Ligas e convites</h4>
+          <p>Criar ligas, escolher formato e tamanho, gerar convite ou liberar entrada, e acompanhar a tabela.</p>
+        </div>
+        <div class="card">
+          <h4>Simulação e usuários</h4>
+          <p>Rodar cenários no sandbox, gerenciar permissões e nomear admins de liga.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>Perfis:</b> super admin (você) + 2-3 admins de confiança + admins de liga.
+        Ninguém altera dados sem deixar rastro.
+      </div>
+    </section>
+
+    <!-- 12 CRONOGRAMA -->
+    <section class="section" id="cronograma">
+      <div class="section-head"><span class="section-num">12</span><h2>Cronograma</h2></div>
+      <p class="section-sub">
+        Dezoito semanas até o lançamento, com beta fechado em fevereiro de 2027 e dois meses de margem antes da temporada.
+      </p>
+
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-date">Dez/2026 · 2 semanas</div>
+          <div class="tl-title">Fase 0 — Fundação</div>
+          <div class="tl-desc">Repo, Next.js, Neon, login Discord, deploy, design tokens e os 3 mockups.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Dez-Jan · 3 semanas</div>
+          <div class="tl-title">Fase 1 — Dados</div>
+          <div class="tl-desc">Scraper, schema, seed de ~600 jogadores, preços iniciais e painel de dados.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Jan-Fev · 4 semanas</div>
+          <div class="tl-title">Fase 2 — Núcleo</div>
+          <div class="tl-desc">Mercado, escalação, validação de formação, pontuação, rodada e simulação.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Fev · 2 semanas</div>
+          <div class="tl-title">Fase 3 — Ligas</div>
+          <div class="tl-desc">Liga global, privadas, H2H, mata-mata e gerador de calendário.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Fev · 3 semanas</div>
+          <div class="tl-title">Beta fechado</div>
+          <div class="tl-desc">Testes com amigos, calibração de preços e ajustes de regra.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Mar · 2 semanas</div>
+          <div class="tl-title">Fase 4 — Bot</div>
+          <div class="tl-desc">Lembretes, ranking, resultados, slash commands e corneta.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Mar-Abr · 2 semanas</div>
+          <div class="tl-title">Fase 5 — Polimento</div>
+          <div class="tl-desc">Visual, onboarding, performance e ajustes finais.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Abr/2027</div>
+          <div class="tl-title">Lançamento</div>
+          <div class="tl-desc">Abertura junto com o Brasileirão 2027.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13 RISCOS -->
+    <section class="section" id="riscos">
+      <div class="section-head"><span class="section-num">13</span><h2>Riscos e mitigação</h2></div>
+      <p class="section-sub">O maior risco não é o jogo: é a fragilidade da fonte de dados. Por isso ela nasce isolada.</p>
+
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Risco</th><th>Mitigação</th></tr></thead>
+            <tbody>
+              <tr><td>Scraping quebra</td><td>Snapshots brutos, parser isolado, fallback GE, correção no admin e alerta no Discord.</td></tr>
+              <tr><td>Bloqueio de IP</td><td>Cache, headers realistas e proxy/VPS de US$ 5 se precisar.</td></tr>
+              <tr><td>Latência de 5 min</td><td>Aceitável para 50 amigos; upgrade para worker dedicado se incomodar.</td></tr>
+              <tr><td>Inflação de preços</td><td>Simulação de 38 rodadas antes de abrir a temporada.</td></tr>
+              <tr><td>Escopo</td><td>Fases congeladas; o que não está no MVP fica para depois.</td></tr>
+              <tr><td>Direitos de imagem</td><td>Só escudos e números, uso privado e sem monetização.</td></tr>
+              <tr><td>Fuso horário</td><td>Tudo em UTC, exibição em America/Sao_Paulo.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14 FORA DO MVP -->
+    <section class="section" id="fora">
+      <div class="section-head"><span class="section-num">14</span><h2>Fora do MVP</h2></div>
+      <p class="section-sub">Decisões conscientes para proteger o prazo. Nada disso impede o lançamento.</p>
+
+      <div class="chips">
+        <span class="pill off"><span class="pdot"></span>Múltiplas competições</span>
+        <span class="pill off"><span class="pdot"></span>Fotos de jogadores</span>
+        <span class="pill off"><span class="pdot"></span>App nativo</span>
+        <span class="pill off"><span class="pdot"></span>Monetização</span>
+        <span class="pill off"><span class="pdot"></span>Draft / leilão</span>
+        <span class="pill off"><span class="pdot"></span>Chat interno</span>
+        <span class="pill off"><span class="pdot"></span>Modo treino público</span>
+        <span class="pill off"><span class="pdot"></span>Scouts subjetivos</span>
+      </div>
+    </section>
+
+    <!-- 15 PRÓXIMOS PASSOS -->
+    <section class="section" id="proximos">
+      <div class="section-head"><span class="section-num">15</span><h2>Próximos passos</h2></div>
+      <p class="section-sub">Cinco itens para destravar a fase 0. O resto do plano já está fechado.</p>
+
+      <ol class="list" style="counter-reset:step">
+        <li><b>Criar o app no Discord</b> (Client ID/Secret) e o bot; informar o ID do servidor.</li>
+        <li><b>Definir os 2-3 admins</b> que vão operar o painel.</li>
+        <li><b>Confirmar a tabela de pontuação</b> e a fórmula de preço.</li>
+        <li><b>Escolher o domínio</b> (pode ficar para depois).</li>
+        <li><b>Gerar os 3 mockups</b> e começar pela fundação.</li>
+      </ol>
+
+      <div class="callout gold">
+        <b>Nome provisório.</b> “Diretoria Jim Carrey” fica centralizado em configuração,
+        para trocar a marca sem tocar no resto do produto.
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>
+        <b>Diretoria Jim Carrey</b> · Documento de produto v1.0<br>
+        Resumo do projeto · Brasileirão 2027 · 03/12/2026
+      </div>
+      <a class="to-top" href="#top">Voltar ao topo ↑</a>
+    </footer>
+
+  </main>
+</div>
+
+<script>
+  // Barra de progresso
+  const progress = document.getElementById('progress');
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const p = max > 0 ? window.scrollY / max : 0;
+    progress.style.transform = 'scaleX(' + Math.min(1, Math.max(0, p)) + ')';
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // Navegação ativa
+  const links = Array.from(document.querySelectorAll('.nav a'));
+  const sections = links
+    .map(a => document.querySelector(a.getAttribute('href')))
+    .filter(Boolean);
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const id = '#' + entry.target.id;
+        links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === id));
+      });
+    }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 });
+    sections.forEach(s => io.observe(s));
+  }
+
+  // Topo suave
+  document.querySelector('.to-top').addEventListener('click', (e) => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+</script>
+</body>
+</html>
