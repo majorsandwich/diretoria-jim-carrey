@@ -41,6 +41,7 @@ type TabKey = (typeof tabs)[number]["key"];
 
 export function AppShell({ session }: { session: Session }) {
   const [tab, setTab] = useState<TabKey>("overview");
+  const { seasonRound } = useGame();
   const current = tabs.find((item) => item.key === tab) ?? tabs[0];
 
   return (
@@ -69,7 +70,7 @@ export function AppShell({ session }: { session: Session }) {
                   type="button"
                   onClick={() => setTab(item.key)}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition",
+                    "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition",
                     active
                       ? "bg-lime/10 text-ink"
                       : "text-muted hover:bg-white/[0.04] hover:text-ink",
@@ -133,7 +134,7 @@ export function AppShell({ session }: { session: Session }) {
               </Badge>
               <div className="hidden text-right sm:block">
                 <p className="text-xs font-semibold leading-tight">{session.name}</p>
-                <p className="text-[10px] text-muted">Rodada 1 de 38</p>
+                <p className="text-[10px] text-muted">Rodada {seasonRound} de 38</p>
               </div>
               <div className="grid h-9 w-9 place-items-center overflow-hidden rounded-full border border-line bg-surface text-[11px] font-bold">
                 {session.avatar ? (
@@ -190,7 +191,7 @@ function Overview({
   name: string;
   onNavigate: (tab: TabKey) => void;
 }) {
-  const { squad, filledCount, remaining, spent, isValid, isComplete, round, roundSettlement } = useGame();
+  const { squad, filledCount, cash, squadValue, patrimony, isValid, isComplete, round, roundSettlement, seasonRound, history } = useGame();
   const captain = squad.captainId ? PLAYERS_BY_ID[squad.captainId] : null;
   const vice = squad.viceCaptainId ? PLAYERS_BY_ID[squad.viceCaptainId] : null;
   const total = roundSettlement?.total;
@@ -215,18 +216,18 @@ function Overview({
 
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <Stat
-          label="Orçamento"
-          value={formatFutereais(remaining)}
-          hint={`${formatFutereais(spent)} gastos`}
+          label="Patrimônio"
+          value={formatFutereais(patrimony)}
+          hint="caixa + elenco"
           accent
         />
-        <Stat label="Elenco" value={`${filledCount} / 16`} hint="11 titulares + 5 reservas" />
-        <Stat label="Rodada" value="1 / 38" hint="Temporada 2027" />
+        <Stat label="Caixa" value={formatFutereais(cash)} hint="livre para reforços" />
         <Stat
-          label="Pontos"
-          value={total !== undefined ? formatNumber(total, 1) : "—"}
-          hint={round ? `seed ${round.seed}` : "inicie a rodada 1"}
+          label="Elenco"
+          value={`${filledCount} / 16`}
+          hint={formatFutereais(squadValue)}
         />
+        <Stat label="Rodada" value={`${seasonRound} / 38`} hint="Temporada 2027" />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-[1.35fr_0.65fr]">
@@ -240,8 +241,8 @@ function Overview({
               <h2 className="font-display text-lg font-bold">
                 {round
                   ? round.finished
-                    ? `Rodada encerrada: ${formatNumber(total ?? 0, 1)} pontos`
-                    : `Rodada em andamento: ${formatNumber(total ?? 0, 1)} pontos`
+                    ? `Rodada ${round.round} encerrada: ${formatNumber(total ?? 0, 1)} pontos`
+                    : `Rodada ${round.round} em andamento: ${formatNumber(total ?? 0, 1)} pontos`
                   : isComplete
                     ? "Seu time está pronto"
                     : "Seu primeiro time começa aqui"}
@@ -253,7 +254,7 @@ function Overview({
                 ? `A rodada está ${round.finished ? "encerrada" : "em andamento"}: ${round.revealed} de ${round.windows.length} janelas simuladas e ${round.subs.length} substituições manuais. Veja os scouts e a valorização.`
                 : isComplete
                   ? "Você já tem os 16 jogadores e o capitão definido. Inicie a rodada para acompanhar janela por janela e fazer suas substituições."
-                  : "São 11 titulares e 5 reservas, um por posição, com F$ 1.000. Escolha uma das 10 formações, defina o capitão e o vice — e deixe o resto com o motor de pontuação."}
+                  : "São 11 titulares e 5 reservas, um por posição, com F$ 1.000. Escolha uma das 9 formações, defina o capitão e o vice — e deixe o resto com o motor de pontuação."}
             </p>
 
             <div className="mt-5 flex flex-wrap gap-2">
@@ -306,13 +307,13 @@ function Overview({
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/5">
             <div
               className="h-full rounded-full bg-lime transition-all duration-500"
-              style={{ width: `${Math.min(100, (spent / 1000) * 100)}%` }}
+              style={{ width: `${Math.min(100, (squadValue / Math.max(1, patrimony)) * 100)}%` }}
             />
           </div>
 
           <div className="mt-2 flex items-center justify-between text-[10px] text-muted">
-            <span>{formatFutereais(spent)}</span>
-            <span>{formatFutereais(remaining)} livres</span>
+            <span>Elenco {formatFutereais(squadValue)}</span>
+            <span>Caixa {formatFutereais(cash)}</span>
           </div>
         </Card>
       </div>
@@ -322,7 +323,7 @@ function Overview({
           {
             icon: ShieldCheck,
             title: "Regras fechadas",
-            text: "10 formações, 3 subs e capitão travado.",
+            text: "9 formações, 3 subs e capitão travado.",
           },
           {
             icon: Users,
@@ -345,6 +346,36 @@ function Overview({
           );
         })}
       </div>
+
+      <Card className="p-4">
+        <div className="flex items-center justify-between">
+          <p className="field-label">Últimas rodadas</p>
+          <Badge tone="default">{history.length} aplicadas</Badge>
+        </div>
+        {history.length > 0 ? (
+          <div className="mt-3 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+            {[...history]
+              .slice(-6)
+              .reverse()
+              .map((item) => (
+                <div
+                  key={item.round}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-line bg-white/[0.02] px-2.5 py-2 text-[11px]"
+                >
+                  <span className="text-muted">Rodada {item.round}</span>
+                  <span className="font-mono text-lime">
+                    {formatNumber(item.points, 1)} pts
+                  </span>
+                  <span className="text-[9px] text-muted">{item.subs} subs</span>
+                </div>
+              ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-xs text-muted">
+            Aplique uma rodada para começar o histórico e liberar a próxima.
+          </p>
+        )}
+      </Card>
     </div>
   );
 }

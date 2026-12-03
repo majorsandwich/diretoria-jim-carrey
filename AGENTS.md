@@ -2,7 +2,7 @@
 
 Guia de trabalho para agentes de IA e pessoas que mexerem neste repositório.
 
-> **Status em 03/12/2026:** fases 0, 1 e 2 entregues, com rodada por janela de horário e 3 substituições manuais. O app está jogável em modo demo, com dados em memória (`src/lib/data/seed.ts`). Ainda não há banco nem scraper.
+> **Status em 03/12/2026:** fases 0, 1 e 2 entregues, com rodada por janela de horário, 3 substituições manuais e temporada persistente no localStorage (caixa, patrimônio e preços). Ainda não há banco (Neon/Drizzle) nem scraper/API.
 > Não troque a fonte de dados, o login ou a persistência sem alinhar com o usuário.
 
 ---
@@ -66,10 +66,12 @@ Exemplos:
 ### Regras que não podem quebrar
 
 - Elenco: 11 titulares + 5 reservas, um por posição (GOL, LAT, ZAG, MEI, ATA).
-- 10 formações. Defesa: 3 atrás = 2 ZAG + 1 flex; 4 atrás = 2 ZAG + 2 LAT; 5 atrás = 3 ZAG + 2 LAT.
+- 9 formações. Defesa: 3 atrás = 2 ZAG + 1 flex; 4 atrás = 2 ZAG + 2 LAT; 5 atrás = 3 ZAG + 2 LAT.
 - 3 substituições manuais por rodada; trava jogador por jogador no apito inicial.
 - **Não existe substituição automática:** quem faz 0 minutos pontua 0 e só sai por troca manual.
 - A rodada avança por **janela de horário**; jogos do mesmo horário rodam juntos.
+- Preços persistem entre rodadas. Aplicar a rodada atualiza os preços de todos os jogadores e libera a próxima; caixa, valor do elenco e patrimônio acompanham.
+- "Começar de novo" reinicia a temporada com **F$ 1.000** e os preços iniciais.
 - Capitão dobra pontos, inclusive negativos, e não pode ser substituído depois que joga.
 - Se o capitão não jogar, o vice dobra; quem entra no lugar nunca dobra.
 - Mercado fecha no primeiro jogo da rodada; transferências ilimitadas; venda pelo preço atual.

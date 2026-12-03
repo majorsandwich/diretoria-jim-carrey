@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Database, Play, RefreshCw, ShieldAlert } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Database, Play, RefreshCw, RotateCcw, ShieldAlert } from "lucide-react";
 import { Badge, Button, Card, SectionLabel, Stat } from "@/components/ui";
 import { CLUBS_BY_ID, CLUBS, FIXTURES, getRoundFixtures, PLAYERS, PLAYERS_BY_ID } from "@/lib/data/seed";
 import { demandFor } from "@/lib/domain/demand";
@@ -10,6 +10,7 @@ import { scorePlayer } from "@/lib/domain/scoring";
 import { simulateRound, type SimulationResult } from "@/lib/domain/simulation";
 import type { Player } from "@/lib/domain/types";
 import { cn, formatFutereais, formatNumber } from "@/lib/utils";
+import { useGame } from "./game-provider";
 
 type AdminResult = {
   seed: number;
@@ -19,14 +20,28 @@ type AdminResult = {
 };
 
 export function AdminTab() {
+  const {
+    seasonRound,
+    setSeasonRound,
+    resetSeason,
+    cash,
+    patrimony,
+    squadValue,
+    history,
+    round: liveRound,
+  } = useGame();
   const [seedInput, setSeedInput] = useState("2027");
-  const [round, setRound] = useState(1);
+  const [simRound, setSimRound] = useState(seasonRound);
   const [result, setResult] = useState<AdminResult | null>(null);
+
+  useEffect(() => {
+    setSimRound(seasonRound);
+  }, [seasonRound]);
 
   const run = () => {
     const seed = Number(seedInput) || 2027;
     const simulation = simulateRound({
-      fixtures: getRoundFixtures(round),
+      fixtures: getRoundFixtures(simRound),
       players: PLAYERS,
       clubsById: CLUBS_BY_ID,
       seed,
@@ -41,7 +56,7 @@ export function AdminTab() {
       .sort((a, b) => b.points - a.points)
       .slice(0, 10);
 
-    setResult({ seed, round, simulation, top });
+    setResult({ seed, round: simRound, simulation, top });
   };
 
   const summary = useMemo(() => {
@@ -77,6 +92,78 @@ export function AdminTab() {
       </div>
 
       <Card className="p-4">
+        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
+          <div>
+            <p className="field-label">Temporada</p>
+            <p className="mt-1 font-display text-lg font-bold">
+              Rodada {seasonRound} de 38
+            </p>
+            <p className="mt-1 text-[11px] text-muted">
+              Caixa {formatFutereais(cash)} · Elenco {formatFutereais(squadValue)} ·
+              Patrimônio {formatFutereais(patrimony)}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-2">
+            <div>
+              <label htmlFor="season-round-admin" className="field-label">
+                Rodada de teste
+              </label>
+              <select
+                id="season-round-admin"
+                value={seasonRound}
+                onChange={(event) => setSeasonRound(Number(event.target.value))}
+                className="mt-1 h-10 rounded-xl border border-line bg-bg/60 px-3 text-xs outline-none focus:border-lime/40"
+              >
+                {Array.from({ length: 38 }, (_, index) => index + 1).map((value) => (
+                  <option key={value} value={value}>
+                    Rodada {value}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <Button variant="secondary" onClick={resetSeason}>
+              <RotateCcw className="h-4 w-4" /> Reiniciar temporada (F$ 1.000)
+            </Button>
+          </div>
+        </div>
+
+        {liveRound ? (
+          <p className="mt-3 rounded-lg border border-gold/25 bg-gold/[0.06] px-3 py-2 text-[10.5px] text-gold">
+            Há uma rodada em andamento na aba Rodada. Aplique ou reinicie antes de mudar a
+            rodada da temporada.
+          </p>
+        ) : null}
+      </Card>
+
+      {history.length > 0 ? (
+        <Card className="p-4">
+          <div className="flex items-center justify-between">
+            <p className="field-label">Rodadas aplicadas</p>
+            <Badge tone="default">{history.length}</Badge>
+          </div>
+          <div className="mt-2 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
+            {[...history]
+              .slice(-8)
+              .reverse()
+              .map((item) => (
+                <div
+                  key={item.round}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-line bg-white/[0.02] px-2.5 py-2 text-[10.5px]"
+                >
+                  <span className="text-muted">R{item.round}</span>
+                  <span className="font-mono text-lime">
+                    {formatNumber(item.points, 1)}
+                  </span>
+                  <span className="text-[9px] text-muted">{item.subs} subs</span>
+                </div>
+              ))}
+          </div>
+        </Card>
+      ) : null}
+
+      <Card className="p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="w-full sm:max-w-[150px]">
             <label htmlFor="admin-round" className="field-label">
@@ -84,8 +171,8 @@ export function AdminTab() {
             </label>
             <select
               id="admin-round"
-              value={round}
-              onChange={(event) => setRound(Number(event.target.value))}
+              value={simRound}
+              onChange={(event) => setSimRound(Number(event.target.value))}
               className="mt-1 h-10 w-full rounded-xl border border-line bg-bg/60 px-3 text-xs outline-none focus:border-lime/40"
             >
               {Array.from({ length: 38 }, (_, index) => index + 1).map((value) => (
@@ -125,9 +212,9 @@ export function AdminTab() {
         <Stat label="Jogadores" value={String(PLAYERS.length)} hint="seed completa" />
         <Stat label="Jogos" value={String(FIXTURES.length)} hint="38 rodadas" />
         <Stat
-          label="Rodada"
-          value={`${round} / 38`}
-          hint={result ? "simulada" : "pronta para simular"}
+          label="Simulação"
+          value={`${simRound} / 38`}
+          hint={result ? "rodada simulada" : "pronta para simular"}
           accent
         />
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowDownUp, Search, SlidersHorizontal, Users, Wallet } from "lucide-react";
+import { ArrowDownUp, PiggyBank, Search, SlidersHorizontal, Users, Wallet } from "lucide-react";
 import { Card, SectionLabel } from "@/components/ui";
 import { CLUBS, CLUBS_BY_ID, PLAYERS, SEASON } from "@/lib/data/seed";
 import type { Position } from "@/lib/domain/types";
@@ -20,7 +20,8 @@ const SORTS = [
 type SortValue = (typeof SORTS)[number]["value"];
 
 export function MarketTab() {
-  const { squad, remaining, spent, filledCount, assignToFirstSlot } = useGame();
+  const { squad, cash, squadValue, patrimony, filledCount, assignToFirstSlot, priceOf } =
+    useGame();
   const [query, setQuery] = useState("");
   const [position, setPosition] = useState<PositionFilter>("TODOS");
   const [club, setClub] = useState("TODOS");
@@ -58,12 +59,12 @@ export function MarketTab() {
 
     filtered.sort((a, b) => {
       if (sort === "name") return a.name.localeCompare(b.name, "pt-BR");
-      if (sort === "price-asc") return a.price - b.price;
-      return b.price - a.price;
+      if (sort === "price-asc") return priceOf(a.id) - priceOf(b.id);
+      return priceOf(b.id) - priceOf(a.id);
     });
 
     return filtered;
-  }, [query, position, club, sort]);
+  }, [query, position, club, sort, priceOf]);
 
   return (
     <div className="animate-fade-up space-y-5">
@@ -79,29 +80,38 @@ export function MarketTab() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:min-w-[420px]">
+        <div className="grid grid-cols-2 gap-2.5 xl:min-w-[560px] xl:grid-cols-4">
           <Card className="p-3.5">
             <div className="flex items-center gap-2 text-muted">
               <Wallet className="h-3.5 w-3.5" />
-              <p className="field-label">Restante</p>
+              <p className="field-label">Caixa</p>
             </div>
             <p className="mt-2 font-display text-xl font-extrabold text-lime">
-              {formatFutereais(remaining)}
+              {formatFutereais(cash)}
             </p>
           </Card>
           <Card className="p-3.5">
             <div className="flex items-center gap-2 text-muted">
               <ArrowDownUp className="h-3.5 w-3.5" />
-              <p className="field-label">Gasto</p>
+              <p className="field-label">Elenco</p>
             </div>
             <p className="mt-2 font-display text-xl font-extrabold">
-              {formatFutereais(spent)}
+              {formatFutereais(squadValue)}
             </p>
           </Card>
-          <Card className="col-span-2 p-3.5 sm:col-span-1">
+          <Card className="p-3.5">
+            <div className="flex items-center gap-2 text-muted">
+              <PiggyBank className="h-3.5 w-3.5" />
+              <p className="field-label">Patrimônio</p>
+            </div>
+            <p className="mt-2 font-display text-xl font-extrabold text-gold">
+              {formatFutereais(patrimony)}
+            </p>
+          </Card>
+          <Card className="p-3.5">
             <div className="flex items-center gap-2 text-muted">
               <Users className="h-3.5 w-3.5" />
-              <p className="field-label">Elenco</p>
+              <p className="field-label">Jogadores</p>
             </div>
             <p className="mt-2 font-display text-xl font-extrabold">{filledCount} / 16</p>
           </Card>
@@ -174,7 +184,7 @@ export function MarketTab() {
         <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 text-[10.5px] text-muted">
           <span>{list.length} jogadores encontrados</span>
           <span className="hidden sm:inline">
-            Orçamento total: {formatFutereais(SEASON.budget)}
+            Patrimônio: {formatFutereais(patrimony)}
           </span>
         </div>
       </Card>
@@ -194,8 +204,9 @@ export function MarketTab() {
             <PlayerCard
               key={player.id}
               player={player}
+              price={priceOf(player.id)}
               picked={pickedIds.has(player.id)}
-              disabled={filledCount >= 16 || player.price > remaining}
+              disabled={filledCount >= 16 || priceOf(player.id) > cash}
               disabledReason={filledCount >= 16 ? "Elenco cheio" : "Sem verba"}
               onPick={assignToFirstSlot}
             />

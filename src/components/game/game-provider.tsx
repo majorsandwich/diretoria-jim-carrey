@@ -20,11 +20,9 @@ import {
 } from "@/lib/domain/simulation";
 import { expectedScore, nextPrice, type PriceChange } from "@/lib/domain/pricing";
 import { demandFor } from "@/lib/domain/demand";
-import {
-  applyManualSubstitution,
-  MAX_MANUAL_SUBSTITUTIONS,
-} from "@/lib/domain/substitution";
+import { applyManualSubstitution } from "@/lib/domain/substitution";
 import { BENCH_SLOTS, formationSlots } from "@/lib/domain/slots";
+import { roundTo } from "@/lib/domain/math";
 import type {
   FormationId,
   Lineup,
@@ -54,7 +52,24 @@ export type RoundPriceChange = PriceChange & {
   playerId: string;
 };
 
+export type SeasonRoundSummary = {
+  round: number;
+  points: number;
+  subs: number;
+  at: string;
+};
+
+export type SeasonState = {
+  version: 1;
+  round: number;
+  cash: number;
+  prices: Record<string, number>;
+  squad: SquadState;
+  history: SeasonRoundSummary[];
+};
+
 export type LiveRound = {
+  round: number;
   seed: number;
   windows: SimulatedWindow[];
   revealed: number;
@@ -69,18 +84,27 @@ type GameContextValue = {
   squad: SquadState;
   lineup: Lineup | null;
   issues: ValidationIssue[];
+  cash: number;
+  squadValue: number;
+  patrimony: number;
   spent: number;
   remaining: number;
   filledCount: number;
   isComplete: boolean;
   isValid: boolean;
+  seasonRound: number;
+  history: SeasonRoundSummary[];
   round: LiveRound | null;
   roundSettlement: RoundSettlement | null;
   priceChanges: Record<string, RoundPriceChange>;
   lockedPlayerIds: Set<string>;
   currentWindow: SimulatedWindow | null;
   seed: number;
+  priceOf: (playerId: string) => number;
   setSeed: (seed: number) => void;
+  setSeasonRound: (round: number) => void;
+  resetSeason: () => void;
+  finishRound: () => boolean;
   setFormation: (formation: FormationId) => void;
   assignPlayer: (playerId: string, area: "starters" | "bench", index: number) => boolean;
   assignToArea: (
@@ -101,7 +125,11 @@ type GameContextValue = {
 };
 
 const GameContext = createContext<GameContextValue | null>(null);
-const STORAGE_KEY = "djc:squad:v2";
+const STORAGE_KEY = "djc:season:v1";
+
+const SEED_PRICES: Record<string, number> = Object.fromEntries(
+  PLAYERS.map((player) => [player.id, player.price]),
+);
 
 export function emptySquad(formation: FormationId = "4-3-3"): SquadState {
   return {
@@ -110,6 +138,17 @@ export function emptySquad(formation: FormationId = "4-3-3"): SquadState {
     bench: Array<string | null>(5).fill(null),
     captainId: null,
     viceCaptainId: null,
+  };
+}
+
+function createSeason(): SeasonState {
+  return {
+    version: 1,
+    round: 1,
+    cash: SEASON.budget,
+    prices: { ...SEED_PRICES },
+    squad: emptySquad(),
+    history: [],
   };
 }
 
@@ -168,8 +207,28 @@ function isValidSquadShape(value: unknown): value is SquadState {
   return true;
 }
 
+function isValidSeasonShape(value: unknown): value is SeasonState {
+  if (!value || typeof value !== "object") return false;
+  const season = value as Partial<SeasonState>;
+
+  if (season.version !== 1) return false;
+  if (typeof season.round !== "number" || season.round < 1 || season.round > 38) return false;
+  if (
+    typeof season.cash !== "number" ||
+    !Number.isFinite(season.cash) ||
+    season.cash < 0
+  ) {
+    return false;
+  }
+  if (!season.prices || typeof season.prices !== "object") return false;
+  if (!isValidSquadShape(season.squad)) return false;
+  if (!Array.isArray(season.history)) return false;
+
+  return true;
+}
+
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [squad, setSquad] = useState<SquadState>(() => emptySquad());
+  const [season, setSeason] = useState<SeasonState>(() => createSeason());
   const [seed, setSeedState] = useState(2027);
   const [round, setRound] = useState<LiveRound | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -192,10 +251,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
-        if (isValidSquadShape(parsed)) setSquad(parsed);
+        if (isValidSeasonShape(parsed)) {
+          setSeason({
+            ...parsed,
+            prices: { ...SEED_PRICES, ...parsed.prices },
+          });
+        }
       }
     } catch {
-      // localStorage indisponível: segue com o time vazio
+      // localStorage indisponível: segue com a temporada inicial
     }
     setHydrated(true);
   }, []);
@@ -203,11 +267,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(squad));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(season));
     } catch {
       // sem persistência
     }
-  }, [squad, hydrated]);
+  }, [season, hydrated]);
+
+  const squad = season.squad;
+  const cash = season.cash;
+  const seasonRound = season.round;
+
+  const priceOf = useCallback(
+    (playerId: string) => season.prices[playerId] ?? PLAYERS_BY_ID[playerId]?.price ?? 0,
+    [season.prices],
+  );
 
   const lineup = useMemo(() => toLineup(squad), [squad]);
   const issues = useMemo(
@@ -215,8 +288,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [lineup],
   );
   const selected = useMemo(() => selectedIds(squad), [squad]);
-  const spent = useMemo(() => totalCost(selected, PLAYERS_BY_ID), [selected]);
-  const remaining = Math.max(0, SEASON.budget - spent);
+  const squadValue = useMemo(
+    () => roundTo(selected.reduce((total, id) => total + priceOf(id), 0), 1),
+    [selected, priceOf],
+  );
+  const patrimony = roundTo(cash + squadValue, 1);
   const filledCount = selected.length;
   const isComplete = filledCount === 16;
   const isValid = Boolean(lineup) && !hasErrors(issues);
@@ -260,10 +336,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
       const stats = round.statsByPlayerId[id] ?? emptyStats(id);
       const score = scorePlayer(stats, player.position);
+      const currentPrice = priceOf(id);
       const change = nextPrice({
-        currentPrice: player.price,
+        currentPrice,
         score,
-        expectedScore: expectedScore(player.position, player.price),
+        expectedScore: expectedScore(player.position, currentPrice),
         demand: demandFor(id),
       });
 
@@ -271,7 +348,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
 
     return changes;
-  }, [round, squad]);
+  }, [round, squad, priceOf]);
 
   const assignPlayer = useCallback(
     (playerId: string, area: "starters" | "bench", index: number): boolean => {
@@ -286,12 +363,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         return false;
       }
 
-      const cost = totalCost(selectedIds(squad), PLAYERS_BY_ID);
-      if (cost + player.price > SEASON.budget) {
-        notify(
-          `Orçamento insuficiente. Restam ${formatFutereais(SEASON.budget - cost)}.`,
-          "error",
-        );
+      const price = priceOf(playerId);
+      if (price > cash) {
+        notify(`Caixa insuficiente. Você tem ${formatFutereais(cash)}.`, "error");
         return false;
       }
 
@@ -326,12 +400,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
         else if (!next.viceCaptainId) next.viceCaptainId = playerId;
       }
 
-      setSquad(next);
+      setSeason((current) => ({
+        ...current,
+        cash: roundTo(current.cash - price, 1),
+        squad: next,
+      }));
       if (round) setRound(null);
-      notify(`${player.name} entrou no time.`, "success");
+      notify(`${player.name} entrou no time por ${formatFutereais(price)}.`, "success");
       return true;
     },
-    [squad, round, notify],
+    [squad, cash, round, priceOf, notify],
   );
 
   const assignToArea = useCallback(
@@ -399,43 +477,56 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const id = target[index];
       if (!id) return;
 
-      setSquad((current) => {
-        const next: SquadState =
+      const refund = priceOf(id);
+      setSeason((current) => {
+        const currentTarget =
+          area === "starters" ? current.squad.starters : current.squad.bench;
+        const nextSquad: SquadState =
           area === "starters"
             ? {
-                ...current,
-                starters: current.starters.map((value, position) =>
+                ...current.squad,
+                starters: currentTarget.map((value, position) =>
                   position === index ? null : value,
                 ),
               }
             : {
-                ...current,
-                bench: current.bench.map((value, position) =>
+                ...current.squad,
+                bench: currentTarget.map((value, position) =>
                   position === index ? null : value,
                 ),
               };
 
-        if (next.captainId === id) next.captainId = null;
-        if (next.viceCaptainId === id) next.viceCaptainId = null;
-        return next;
+        if (nextSquad.captainId === id) nextSquad.captainId = null;
+        if (nextSquad.viceCaptainId === id) nextSquad.viceCaptainId = null;
+
+        return {
+          ...current,
+          cash: roundTo(current.cash + refund, 1),
+          squad: nextSquad,
+        };
       });
 
       if (round) setRound(null);
     },
-    [squad, round],
+    [squad, round, priceOf],
   );
 
   const setCaptain = useCallback(
     (id: string) => {
-      setSquad((current) => {
-        if (!current.starters.includes(id)) return current;
-        const previousCaptain = current.captainId;
+      setSeason((current) => {
+        if (!current.squad.starters.includes(id)) return current;
+        const previousCaptain = current.squad.captainId;
 
         return {
           ...current,
-          captainId: id,
-          viceCaptainId:
-            current.viceCaptainId === id ? previousCaptain : current.viceCaptainId,
+          squad: {
+            ...current.squad,
+            captainId: id,
+            viceCaptainId:
+              current.squad.viceCaptainId === id
+                ? previousCaptain
+                : current.squad.viceCaptainId,
+          },
         };
       });
       if (round) setRound(null);
@@ -445,9 +536,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const setVice = useCallback(
     (id: string) => {
-      setSquad((current) => {
-        if (!current.starters.includes(id) || id === current.captainId) return current;
-        return { ...current, viceCaptainId: id };
+      setSeason((current) => {
+        if (
+          !current.squad.starters.includes(id) ||
+          id === current.squad.captainId
+        ) {
+          return current;
+        }
+        return { ...current, squad: { ...current.squad, viceCaptainId: id } };
       });
       if (round) setRound(null);
     },
@@ -456,18 +552,42 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const setFormation = useCallback(
     (formation: FormationId) => {
-      setSquad(emptySquad(formation));
+      setSeason((current) => ({
+        ...current,
+        cash: roundTo(current.cash + squadValue, 1),
+        squad: emptySquad(formation),
+      }));
       setRound(null);
-      notify(`Formação ${formation} selecionada. Escale o time novamente.`, "info");
+      notify(`Formação ${formation} selecionada. O elenco foi devolvido ao caixa.`, "info");
+    },
+    [squadValue, notify],
+  );
+
+  const resetSquad = useCallback(() => {
+    setSeason((current) => ({
+      ...current,
+      cash: roundTo(current.cash + squadValue, 1),
+      squad: emptySquad(current.squad.formation),
+    }));
+    setRound(null);
+    notify("Time limpo. O valor dos jogadores voltou para o caixa.", "info");
+  }, [squadValue, notify]);
+
+  const setSeasonRound = useCallback(
+    (value: number) => {
+      const nextRound = Math.min(38, Math.max(1, Math.round(value)));
+      setSeason((current) => ({ ...current, round: nextRound }));
+      setRound(null);
+      notify(`Rodada atual definida para ${nextRound}.`, "info");
     },
     [notify],
   );
 
-  const resetSquad = useCallback(() => {
-    setSquad(emptySquad(squad.formation));
+  const resetSeason = useCallback(() => {
+    setSeason(createSeason());
     setRound(null);
-    notify("Time limpo. Comece de novo quando quiser.", "info");
-  }, [squad.formation, notify]);
+    notify("Temporada reiniciada: F$ 1.000 e preços iniciais.", "info");
+  }, [notify]);
 
   const setSeed = useCallback((value: number) => {
     setSeedState(value);
@@ -475,6 +595,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const startRound = useCallback(
     (customSeed?: number) => {
+      if (seasonRound > 38) {
+        notify("Temporada concluída. Reinicie a temporada para jogar de novo.", "error");
+        return false;
+      }
+
       const activeSeed = customSeed ?? seed;
       const currentLineup = toLineup(squad);
 
@@ -491,7 +616,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       }
 
       const simulation = simulateWindowedRound({
-        fixtures: getRoundFixtures(1),
+        fixtures: getRoundFixtures(seasonRound),
         players: PLAYERS,
         clubsById: CLUBS_BY_ID,
         seed: activeSeed,
@@ -499,6 +624,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
       setSeedState(activeSeed);
       setRound({
+        round: seasonRound,
         seed: activeSeed,
         windows: simulation.windows,
         revealed: 0,
@@ -509,12 +635,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
         finished: false,
       });
       notify(
-        `Rodada iniciada: ${simulation.windows.length} janelas de horário.`,
+        `Rodada ${seasonRound} iniciada: ${simulation.windows.length} janelas de horário.`,
         "info",
       );
       return true;
     },
-    [squad, seed, notify],
+    [seasonRound, squad, seed, notify],
   );
 
   const advanceWindow = useCallback(() => {
@@ -596,22 +722,76 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setRound(null);
   }, []);
 
+  const finishRound = useCallback(() => {
+    if (!round?.finished) {
+      notify("Termine a rodada antes de aplicar o resultado.", "error");
+      return false;
+    }
+
+    const nextPrices: Record<string, number> = { ...season.prices };
+
+    for (const player of PLAYERS) {
+      const stats = round.statsByPlayerId[player.id] ?? emptyStats(player.id);
+      const score = scorePlayer(stats, player.position);
+      const currentPrice = nextPrices[player.id] ?? player.price;
+      const change = nextPrice({
+        currentPrice,
+        score,
+        expectedScore: expectedScore(player.position, currentPrice),
+        demand: demandFor(player.id),
+      });
+      nextPrices[player.id] = change.newPrice;
+    }
+
+    const summary: SeasonRoundSummary = {
+      round: round.round,
+      points: roundSettlement?.total ?? 0,
+      subs: round.subs.length,
+      at: new Date().toISOString(),
+    };
+
+    setSeason((current) => ({
+      ...current,
+      prices: nextPrices,
+      round: Math.min(38, current.round + 1),
+      history: [...current.history, summary].slice(-38),
+    }));
+    setRound(null);
+    notify(
+      `Rodada ${round.round} aplicada: preços atualizados e rodada ${Math.min(
+        38,
+        seasonRound + 1,
+      )} liberada.`,
+      "success",
+    );
+    return true;
+  }, [round, roundSettlement, season.prices, seasonRound, notify]);
+
   const value: GameContextValue = {
     squad,
     lineup,
     issues,
-    spent,
-    remaining,
+    cash,
+    squadValue,
+    patrimony,
+    spent: squadValue,
+    remaining: cash,
     filledCount,
     isComplete,
     isValid,
+    seasonRound,
+    history: season.history,
     round,
     roundSettlement,
     priceChanges,
     lockedPlayerIds,
     currentWindow,
     seed,
+    priceOf,
     setSeed,
+    setSeasonRound,
+    resetSeason,
+    finishRound,
     setFormation,
     assignPlayer,
     assignToArea,

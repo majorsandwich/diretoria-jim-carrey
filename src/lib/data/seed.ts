@@ -61,6 +61,20 @@ function seasonStatsFor(
     total,
     last,
     topScout: scouts[hash % scouts.length],
+    scoutCounts: {
+      goals: Math.round(average * 0.35 + (hash % 5)),
+      assists: Math.round(average * 0.22 + ((hash >> 3) % 4)),
+      tackles: Math.round(average * 0.75 + ((hash >> 5) % 9)),
+      saves:
+        position === "GOL"
+          ? Math.round(average * 0.8 + ((hash >> 7) % 7))
+          : 0,
+      cleanSheets:
+        position === "GOL" || position === "LAT" || position === "ZAG"
+          ? Math.round(average * 0.18 + ((hash >> 9) % 3))
+          : 0,
+      shots: Math.round(average * 0.55 + ((hash >> 11) % 6)),
+    },
   };
 }
 

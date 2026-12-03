@@ -7,7 +7,6 @@ export type PlayerStatus = "PROVAVEL" | "DUVIDA" | "SUSPENSO" | "LESIONADO" | "F
 export type FormationId =
   | "3-4-3"
   | "3-5-2"
-  | "3-6-1"
   | "4-2-4"
   | "4-3-3"
   | "4-4-2"
@@ -32,11 +31,21 @@ export type ScoutLabel =
   | "SG"
   | "Finalizações";
 
+export type ScoutCounts = {
+  goals: number;
+  assists: number;
+  tackles: number;
+  saves: number;
+  cleanSheets: number;
+  shots: number;
+};
+
 export type PlayerSeasonStats = {
   average: number;
   total: number;
   last: number;
   topScout: ScoutLabel;
+  scoutCounts: ScoutCounts;
 };
 
 export type Player = {

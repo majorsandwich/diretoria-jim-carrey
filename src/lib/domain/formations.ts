@@ -11,7 +11,6 @@ export type Formation = {
 export const FORMATIONS: Record<FormationId, Formation> = {
   "3-4-3": { id: "3-4-3", defenders: 3, midfielders: 4, attackers: 3, label: "Equilibrada" },
   "3-5-2": { id: "3-5-2", defenders: 3, midfielders: 5, attackers: 2, label: "Meio-campo forte" },
-  "3-6-1": { id: "3-6-1", defenders: 3, midfielders: 6, attackers: 1, label: "Retranca" },
   "4-2-4": { id: "4-2-4", defenders: 4, midfielders: 2, attackers: 4, label: "All-in no ataque" },
   "4-3-3": { id: "4-3-3", defenders: 4, midfielders: 3, attackers: 3, label: "Clássica" },
   "4-4-2": { id: "4-4-2", defenders: 4, midfielders: 4, attackers: 2, label: "Clássica" },

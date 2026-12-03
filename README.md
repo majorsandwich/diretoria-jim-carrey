@@ -2,16 +2,18 @@
 
 Fantasy de futebol para ~50 amigos, com foco no Brasileirão 2027.
 
-> **Status:** fases 0, 1 e 2 concluídas. O app está jogável em modo demonstração, com dados em memória. Persistência (Neon + Drizzle), login real via Discord, scraper e rodada ao vivo com as 3 substituições manuais são os próximos passos.
+> **Status:** fases 0, 1 e 2 concluídas, com rodada por janela de horário, substituições manuais e temporada persistente no navegador (caixa, patrimônio e preços). Persistência em Neon + Drizzle, login real via Discord e scraper/API do Cartola são os próximos passos.
 
 ## O que já funciona
 
 - Landing, login demo e OAuth do Discord (quando configurado).
 - Mercado com 160 jogadores, 20 clubes, busca, filtros e orçamento de F$ 1.000.
-- Escalação com 10 formações, 11 titulares + 5 reservas, capitão e vice.
+- Escalação com 9 formações, 11 titulares + 5 reservas, capitão e vice.
 - Validação de formação, orçamento, banco, capitão e status dos jogadores.
 - Simulação por janela de horário, com scouts, capitão, substituições manuais e valorização.
 - Sem substituição automática: 0 minutos pontua 0 e o banco só entra por troca manual.
+- Temporada persistente: caixa, patrimônio e preços acompanham as rodadas; aplicar a rodada libera a próxima.
+- Botão "começar de novo" devolve F$ 1.000 e os preços iniciais.
 - Ligas: ranking global, H2H e prévia de ligas privadas.
 - Admin: simulação por seed, top 10 e prévia de preços.
 - 22 testes do motor de jogo.

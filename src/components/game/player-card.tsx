@@ -24,24 +24,28 @@ export function Crest({
 }) {
   const club = CLUBS_BY_ID[clubId];
   const sizes = {
-    sm: "h-8 w-8 rounded-lg text-[9px]",
-    md: "h-10 w-10 rounded-xl text-[10px]",
-    lg: "h-12 w-12 rounded-xl text-[11px]",
+    sm: "h-8 w-8 text-[9px]",
+    md: "h-10 w-10 text-[10px]",
+    lg: "h-12 w-12 text-[11px]",
   };
 
   return (
     <span
       className={cn(
-        "relative grid shrink-0 place-items-center border-2 bg-[#0B120E] font-bold text-ink",
+        "relative grid shrink-0 place-items-center overflow-hidden rounded-full border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_4px_10px_rgba(0,0,0,0.35)]",
         sizes[size],
       )}
-      style={{ borderColor: club?.colors[0] ?? "#3A463D" }}
+      style={{
+        background: `linear-gradient(135deg, ${club?.colors[0] ?? "#3A463D"}, ${
+          club?.colors[1] ?? "#1A241D"
+        })`,
+      }}
+      title={club?.name}
     >
-      {club?.short ?? "?"}
-      <span
-        className="absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full ring-1 ring-black/50"
-        style={{ backgroundColor: club?.colors[1] ?? "#8DA095" }}
-      />
+      <span className="absolute inset-[2px] rounded-full bg-black/25" />
+      <span className="relative font-display font-black tracking-tight text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
+        {club?.short ?? "?"}
+      </span>
     </span>
   );
 }
@@ -53,12 +57,14 @@ export function StatusBadge({ status }: { status: PlayerStatus }) {
 
 export function PlayerCard({
   player,
+  price,
   picked,
   disabled,
   disabledReason,
   onPick,
 }: {
   player: Player;
+  price: number;
   picked: boolean;
   disabled?: boolean;
   disabledReason?: string;
@@ -81,11 +87,11 @@ export function PlayerCard({
       </div>
 
       <div className="mt-3 min-w-0">
-        <p className="truncate text-[13px] font-semibold leading-tight">{player.name}</p>
-        <p className="mt-0.5 truncate text-[10.5px] text-muted">
+        <p className="truncate text-sm font-semibold leading-tight">{player.name}</p>
+        <p className="mt-0.5 truncate text-[11px] text-muted">
           {club?.name ?? "Clube"} · <span className="text-ink-soft">{player.position}</span>
         </p>
-        <p className="mt-1 truncate text-[9px] text-muted">
+        <p className="mt-1 truncate text-[10px] text-muted">
           Média {player.seasonStats.average.toFixed(1)} · Últ.{" "}
           {player.seasonStats.last.toFixed(1)} · {player.seasonStats.topScout}
         </p>
@@ -93,14 +99,14 @@ export function PlayerCard({
 
       <div className="mt-auto flex items-end justify-between gap-2 pt-3">
         <div>
-          <p className="font-mono text-[12px] leading-none text-lime">
-            {formatFutereais(player.price)}
+          <p className="font-mono text-[13px] leading-none text-lime">
+            {formatFutereais(price)}
           </p>
-          <p className="mt-1 text-[8.5px] uppercase tracking-[0.16em] text-muted">preço</p>
+          <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-muted">preço</p>
         </div>
 
         {picked ? (
-          <span className="inline-flex h-8 items-center gap-1 rounded-lg border border-lime/25 bg-lime/10 px-2.5 text-[10px] font-semibold text-lime">
+          <span className="inline-flex h-8 items-center gap-1 rounded-lg border border-lime/25 bg-lime/10 px-2.5 text-[10.5px] font-semibold text-lime">
             <Check className="h-3 w-3" /> No time
           </span>
         ) : (
@@ -109,7 +115,7 @@ export function PlayerCard({
             onClick={() => onPick(player.id)}
             disabled={disabled}
             title={disabled ? (disabledReason ?? "Sem orçamento para este jogador") : "Escalar no primeiro slot livre"}
-            className="inline-flex h-8 items-center gap-1 rounded-lg bg-lime px-2.5 text-[10px] font-semibold text-bg transition hover:bg-[#c9ff6a] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-muted"
+            className="inline-flex h-8 items-center gap-1 rounded-lg bg-lime px-2.5 text-[10.5px] font-semibold text-bg transition hover:bg-[#c9ff6a] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-muted"
           >
             <Plus className="h-3 w-3" />{" "}
             {disabled ? (disabledReason ?? "Sem verba") : "Escalar"}

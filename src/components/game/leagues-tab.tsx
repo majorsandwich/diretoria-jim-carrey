@@ -23,17 +23,18 @@ const PRIVATE_LEAGUES = [
 ];
 
 export function LeaguesTab() {
-  const { roundSettlement, notify } = useGame();
-  const myPoints = roundSettlement?.total ?? 0;
+  const { roundSettlement, notify, history } = useGame();
+  const roundPoints = roundSettlement?.total ?? 0;
+  const totalPoints = history.reduce((sum, item) => sum + item.points, 0) + roundPoints;
 
   const standings = [
     ...BASE_STANDINGS,
-    { id: "me", name: "Você", points: myPoints },
+    { id: "me", name: "Você", points: totalPoints },
   ].sort((a, b) => b.points - a.points);
 
   const opponentScore = 48.6;
   const h2hResult =
-    myPoints > opponentScore ? "Vitória" : myPoints === opponentScore ? "Empate" : "Derrota";
+    roundPoints > opponentScore ? "Vitória" : roundPoints === opponentScore ? "Empate" : "Derrota";
 
   return (
     <div className="animate-fade-up space-y-5">
@@ -124,7 +125,7 @@ export function LeaguesTab() {
                 <p className="text-[9.5px] text-muted">Sua escalação</p>
               </div>
               <p className="font-display text-lg font-extrabold">
-                {myPoints > 0 ? formatNumber(myPoints, 1) : "—"}
+                {roundPoints > 0 ? formatNumber(roundPoints, 1) : "—"}
               </p>
             </div>
 

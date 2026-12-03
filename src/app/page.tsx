@@ -38,8 +38,8 @@ const features = [
   },
   {
     icon: LayoutGrid,
-    title: "10 formações",
-    text: "De 3-6-1 a 4-2-4, com composição de defesa real: 3 atrás pede 2 zagueiros, 4 e 5 pedem laterais.",
+    title: "9 formações",
+    text: "De 3-4-3 a 5-4-1, com composição de defesa real: 3 atrás pede 2 zagueiros, 4 e 5 pedem laterais.",
   },
   {
     icon: Wallet,
