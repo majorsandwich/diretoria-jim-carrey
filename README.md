@@ -2,6 +2,8 @@
 
 Fantasy de futebol para ~50 amigos, com foco no Brasileirão 2027.
 
+**Versão:** 0.3.0 · veja o [CHANGELOG](./CHANGELOG.md).
+
 > **Status:** fases 0, 1 e 2 concluídas, com rodada por janela de horário, substituições manuais e temporada persistente no navegador (caixa, patrimônio e preços). Persistência em Neon + Drizzle, login real via Discord e scraper/API do Cartola são os próximos passos.
 
 ## O que já funciona

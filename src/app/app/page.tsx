@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import packageJson from "../../../package.json";
 import { AppShell } from "@/components/app-shell";
 import { GameProvider } from "@/components/game/game-provider";
 import { getSession } from "@/lib/session";
@@ -11,7 +12,7 @@ export default async function AppPage() {
 
   return (
     <GameProvider>
-      <AppShell session={session} />
+      <AppShell session={session} version={packageJson.version} />
     </GameProvider>
   );
 }

@@ -328,14 +328,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const currentWindow = round ? (round.windows[round.revealed] ?? null) : null;
 
   const priceChanges = useMemo(() => {
-    if (!round?.finished) return {};
+    if (!round) return {};
 
     const changes: Record<string, RoundPriceChange> = {};
     for (const id of selectedIds(squad)) {
       const player = PLAYERS_BY_ID[id];
       if (!player) continue;
 
-      const stats = round.statsByPlayerId[id] ?? emptyStats(id);
+      const stats = round.statsByPlayerId[id];
+      if (!stats) continue;
+
       const score = scorePlayer(stats, player.position);
       const currentPrice = priceOf(id);
       const change = nextPrice({

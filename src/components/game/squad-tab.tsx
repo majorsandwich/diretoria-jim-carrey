@@ -31,6 +31,7 @@ import { useGame } from "./game-provider";
 import { Kit } from "./kit";
 import { BenchCard, PitchBoard } from "./pitch-board";
 import { Crest, StatusBadge } from "./player-card";
+import { TeamHeader } from "./team-header";
 
 type Area = "starters" | "bench";
 
@@ -101,7 +102,7 @@ function readFilters(): PickerFilters {
   }
 }
 
-export function SquadTab({ onStarted }: { onStarted: () => void }) {
+export function SquadTab({ teamName, onStarted }: { teamName: string; onStarted: () => void }) {
   const {
     squad,
     issues,
@@ -124,6 +125,7 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
     resetRound,
     seed,
     setSeed,
+    priceOf,
   } = useGame();
 
   const [picker, setPicker] = useState<PickerState | null>(null);
@@ -140,27 +142,23 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
 
   return (
     <div className="animate-fade-up space-y-5">
-      <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
-        <div>
-          <SectionLabel>Escalação</SectionLabel>
-          <h1 className="font-display text-3xl font-extrabold tracking-[-0.035em] sm:text-4xl">
-            Monte o time. Escolha o capitão.
-          </h1>
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
-            Clique em um jogador para definir capitão, 2º capitão ou remover. Clique em uma
-            vaga vazia para contratar. Cada card mostra o clube, o confronto e o horário.
-          </p>
-        </div>
+      <TeamHeader
+        teamName={teamName}
+        round={seasonRound}
+        status={round ? "Rodada em andamento" : "Mercado aberto"}
+        patrimony={patrimony}
+      />
 
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={isValid ? "lime" : "gold"}>
-            {isValid ? "Escalação válida" : `${filledCount} / 16 escalados`}
+            {isValid ? "Escalação válida" : `${filledCount} / 16`}
           </Badge>
-          <Badge tone="default">Rodada {seasonRound} / 38</Badge>
-          <Button variant="secondary" size="sm" onClick={resetSquad}>
-            Limpar time
-          </Button>
+          <Badge tone="default">{squad.formation}</Badge>
         </div>
+        <Button variant="secondary" size="sm" onClick={resetSquad}>
+          Limpar time
+        </Button>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.45fr_0.55fr]">
@@ -208,6 +206,7 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
                 captainId={squad.captainId}
                 secondCaptainId={squad.viceCaptainId}
                 selectedPlayerId={selected?.playerId ?? null}
+                priceOf={priceOf}
                 onPlayerClick={(playerId, index) =>
                   setSelected({ area: "starters", index, playerId })
                 }
@@ -222,9 +221,7 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
             <div className="flex items-center justify-between px-1">
               <div>
                 <p className="field-label">Banco</p>
-                <p className="mt-0.5 text-[11px] text-muted">
-                  1 por posição · sem substituição automática
-                </p>
+                <p className="mt-0.5 text-[11px] text-muted">1 por posição</p>
               </div>
               <Badge tone={benchFilled === 5 ? "lime" : "default"}>{benchFilled} / 5</Badge>
             </div>
@@ -240,10 +237,10 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
                       key={slot.id}
                       type="button"
                       onClick={() => setPicker({ area: "bench", index, slot })}
-                      className="flex min-h-[96px] w-full shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line bg-ink/[0.03] p-2 text-center transition hover:border-lime/40 sm:w-[132px]"
+                      className="flex min-h-[124px] w-full shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/20 bg-[#0B1A2B] p-2 text-center text-white transition hover:border-[#4ADE80]/60 sm:w-[96px]"
                     >
-                      <Plus className="h-4 w-4 text-muted" />
-                      <span className="text-[9px] uppercase tracking-wide text-muted">
+                      <Plus className="h-4 w-4 text-slate-400" />
+                      <span className="text-[9px] uppercase tracking-wide text-slate-400">
                         {slot.label}
                       </span>
                     </button>
@@ -258,6 +255,7 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
                     mode="squad"
                     locked={false}
                     points={0}
+                    price={priceOf(player.id)}
                     pending={false}
                     selected={
                       selected?.area === "bench" && selected.index === index
@@ -327,9 +325,6 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
             <div className="flex items-center justify-between">
               <div>
                 <p className="field-label">Agenda da rodada {seasonRound}</p>
-                <p className="mt-0.5 text-[11px] text-muted">
-                  A ordem importa: quem joga primeiro trava primeiro
-                </p>
               </div>
               <Clock className="h-4 w-4 text-lime" />
             </div>
@@ -425,8 +420,7 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
               </div>
             </div>
             <p className="mt-2 text-[10px] leading-relaxed text-muted">
-              O capitão que entra em campo fica travado. Se não jogar, o 2º capitão dobra.
-              Quem entrar no lugar nunca herda o ×2.
+              O capitão travado não sai; o 2º capitão dobra se ele não jogar.
             </p>
           </Card>
 
@@ -530,8 +524,7 @@ export function SquadTab({ onStarted }: { onStarted: () => void }) {
                 </div>
 
                 <p className="text-[10px] leading-relaxed text-muted">
-                  A rodada avança por janela de horário. Você tem 3 substituições manuais,
-                  sem substituição automática.
+                  3 substituições manuais por janela de horário.
                 </p>
 
                 <button
@@ -929,8 +922,7 @@ function PlayerPicker({
         </div>
 
         <div className="border-t border-line px-4 py-2 text-[10px] leading-relaxed text-muted">
-          O botão da posição atual fica apagado. O outro move o jogador entre titular e
-          reserva. Para tirar do elenco, use o card do jogador no campinho.
+          O botão da posição atual fica apagado; o outro move o jogador.
         </div>
       </div>
     </div>,

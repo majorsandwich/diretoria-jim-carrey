@@ -20,11 +20,14 @@ import { getPlayerFixture, getRoundWindows } from "@/lib/data/schedule";
 import { applyManualSubstitution } from "@/lib/domain/substitution";
 import { slotRows } from "@/lib/domain/slots";
 import { scorePlayer } from "@/lib/domain/scoring";
-import type { Player, ScoredPlayer } from "@/lib/domain/types";
+import type { Player, PlayerMatchStats, ScoredPlayer } from "@/lib/domain/types";
+import type { SimulatedMatch } from "@/lib/domain/simulation";
 import { cn, formatFutereais, formatKickoff, formatNumber } from "@/lib/utils";
 import { useGame } from "./game-provider";
+import type { RoundPriceChange } from "./game-provider";
 import { Kit } from "./kit";
-import { BenchCard, PitchBoard } from "./pitch-board";
+import { BenchCard, PitchBoard, PlayerDisc } from "./pitch-board";
+import { TeamHeader } from "./team-header";
 
 type ViewMode = "pitch" | "list";
 
@@ -33,7 +36,13 @@ type PendingSub = {
   inId: string;
 };
 
-export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
+export function RoundTab({
+  teamName,
+  onGoToSquad,
+}: {
+  teamName: string;
+  onGoToSquad: () => void;
+}) {
   const {
     round,
     roundSettlement,
@@ -50,6 +59,7 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
     setSeed,
     seasonRound,
     notify,
+    patrimony,
   } = useGame();
 
   const [view, setView] = useState<ViewMode>("pitch");
@@ -279,37 +289,36 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
     .sort((a, b) => b.change.change - a.change.change);
 
   return (
-    <div className="animate-fade-up space-y-5">
-      <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
-        <div>
-          <SectionLabel>
-            Rodada {round.round} ·{" "}
-            {finished ? "encerrada" : `janela ${revealed} de ${round.windows.length}`}
-          </SectionLabel>
-          <h1 className="font-display text-3xl font-extrabold tracking-[-0.035em] sm:text-4xl">
-            {formatNumber(total, 1)} pontos.
-          </h1>
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
-            {finished
-              ? `Seed ${round.seed} · rodada completa. ${round.subs.length} ${
-                  round.subs.length === 1 ? "substituição manual usada" : "substituições manuais usadas"
-                }.`
-              : currentWindow
-                ? `Próxima janela: ${formatKickoff(currentWindow.kickoff, true)}. ${
-                    round.subs.length
-                  } de 3 substituições usadas.`
-                : `Seed ${round.seed}.`}
-          </p>
+    <div className="animate-fade-up space-y-4">
+      <TeamHeader
+        teamName={teamName}
+        round={round.round}
+        status={finished ? "Mercado finalizado" : "Rodada em andamento"}
+        patrimony={patrimony}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="lime">{formatNumber(total, 1)} pts</Badge>
+          <Badge tone="default">{round.subs.length} / 3 subs</Badge>
+          <Badge tone="default">
+            {revealed} / {round.windows.length} janelas
+          </Badge>
+          {doubledPlayer ? (
+            <Badge tone="gold">
+              ×2 {PLAYERS_BY_ID[doubledPlayer.playerId]?.name}
+            </Badge>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap gap-2">
           {!finished ? (
             <Button onClick={nextWindow}>
-              <Sparkles className="h-3.5 w-3.5" /> Simular próximo horário
+              <Sparkles className="h-3.5 w-3.5" /> Próximo horário
             </Button>
           ) : (
             <Button onClick={finishRound}>
-              <Check className="h-3.5 w-3.5" /> Aplicar rodada e atualizar preços
+              <Check className="h-3.5 w-3.5" /> Aplicar rodada
             </Button>
           )}
           <Button variant="secondary" onClick={onGoToSquad}>
@@ -321,31 +330,13 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <Stat
-          label="Pontos"
-          value={formatNumber(total, 1)}
-          accent
-          hint={finished ? "total da rodada" : "parcial da rodada"}
-        />
-        <Stat
-          label="Dobrou"
-          value={doubledPlayer ? `${formatNumber(doubledPlayer.points, 1)} ×2` : "—"}
-          hint={doubledPlayer ? PLAYERS_BY_ID[doubledPlayer.playerId]?.name : "ninguém ainda"}
-        />
-        <Stat
-          label="Substituições"
-          value={`${round.subs.length} / 3`}
-          hint={finished ? "rodada encerrada" : "manuais, entre janelas"}
-        />
-        <Stat
-          label="Janelas"
-          value={`${revealed} / ${round.windows.length}`}
-          hint={finished ? "tudo simulado" : "uma por horário"}
-        />
-      </div>
+      {!finished && currentWindow ? (
+        <p className="text-[10.5px] text-muted">
+          Próxima janela: {formatKickoff(currentWindow.kickoff, true)}
+        </p>
+      ) : null}
 
-      <div className="grid gap-3 xl:grid-cols-[1fr_1fr]">
+      <div className="grid gap-3 lg:grid-cols-[1fr_1fr]">
         <Card className="min-w-0 p-3 sm:p-4">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <div>
@@ -392,12 +383,13 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
                 pendingOutId={pendingSub?.outId ?? null}
                 eligibleStarterIds={pendingBenchId ? eligibleTargets : null}
                 subbedInIds={subbedInIds}
+                priceChanges={priceChanges}
                 onPlayerClick={handleStarterClick}
               />
 
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="field-label">Banco</p>
+                  <p className="field-label">Reservas</p>
                   <span className="text-[10px] text-muted">
                     {benchPlayers.length} disponíveis
                   </span>
@@ -415,6 +407,8 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
                         mode="round"
                         locked={locked}
                         points={benchPoints(player)}
+                        price={0}
+                        change={priceChanges[player.id]?.change}
                         pending={pending}
                         selected={false}
                         disabled={locked || finished || round.subs.length >= 3}
@@ -424,7 +418,7 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
                   })}
                 </div>
                 <p className="mt-2 text-[10px] text-muted">
-                  Toque em um reserva e depois no titular destacado para escolher quem sai.
+                  Toque no reserva e escolha o titular que sai.
                 </p>
               </div>
 
@@ -460,6 +454,9 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
                 pointsById={pointsById}
                 captainId={round.lineup.captainId}
                 secondId={round.lineup.viceCaptainId}
+                priceChanges={priceChanges}
+                statsByPlayerId={round.statsByPlayerId}
+                matches={round.matches}
               />
               <RoundList
                 title="Reservas"
@@ -470,7 +467,10 @@ export function RoundTab({ onGoToSquad }: { onGoToSquad: () => void }) {
                 points={(player) => benchPoints(player)}
                 captainId={null}
                 secondId={null}
-                note="Reservas não entram na pontuação, mas contam na valorização."
+                priceChanges={priceChanges}
+                statsByPlayerId={round.statsByPlayerId}
+                matches={round.matches}
+                note="Reservas contam na valorização."
               />
             </div>
           )}
@@ -658,6 +658,9 @@ function RoundList({
   points,
   captainId,
   secondId,
+  priceChanges,
+  statsByPlayerId,
+  matches,
   note,
 }: {
   title: string;
@@ -668,55 +671,127 @@ function RoundList({
   points?: (player: Player) => number;
   captainId: string | null;
   secondId: string | null;
+  priceChanges: Record<string, RoundPriceChange>;
+  statsByPlayerId: Record<string, PlayerMatchStats>;
+  matches: SimulatedMatch[];
   note?: string;
 }) {
   return (
-    <div>
-      <p className="field-label mb-2">{title}</p>
-      <div className="space-y-1.5">
-        {players.map((player) => {
-          const fixture = getPlayerFixture(player.id, round);
-          const locked = lockedPlayerIds.has(player.id);
-          const scored = pointsById?.get(player.id);
-          const value = scored ? scored.finalPoints : locked && points ? points(player) : null;
+    <div className="rounded-xl bg-[#0B1A2B] p-3 text-white shadow-lg">
+      <p className="mb-1 text-[9px] uppercase tracking-[0.16em] text-slate-400">{title}</p>
+      {players.map((player) => {
+        const fixture = getPlayerFixture(player.id, round);
+        const match = matches.find((entry) => entry.fixture.id === fixture?.id);
+        const home = match ? CLUBS_BY_ID[match.fixture.homeClubId] : null;
+        const away = match ? CLUBS_BY_ID[match.fixture.awayClubId] : null;
+        const locked = lockedPlayerIds.has(player.id);
+        const scored = pointsById?.get(player.id);
+        const stats = statsByPlayerId[player.id];
+        const value = scored
+          ? scored.finalPoints
+          : locked && points
+            ? points(player)
+            : null;
+        const change = priceChanges[player.id]?.change;
+        const club = CLUBS_BY_ID[player.clubId];
+        const tags = scoutTags(stats);
 
-          return (
-            <div
-              key={player.id}
-              className={cn(
-                "flex items-center gap-3 rounded-xl border p-2.5",
-                locked ? "border-lime/25 bg-lime/[0.025]" : "border-line bg-ink/[0.03]",
-              )}
-            >
-              <Kit clubId={player.clubId} size="sm" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <p className="truncate text-[12px] font-semibold">{player.name}</p>
-                  {captainId === player.id ? (
-                    <span className="rounded bg-gold/15 px-1 font-mono text-[8px] font-bold text-gold">
-                      C
-                    </span>
-                  ) : null}
-                  {secondId === player.id ? (
-                    <span className="rounded bg-ink/10 px-1 font-mono text-[8px] text-muted">
-                      2
-                    </span>
-                  ) : null}
-                </div>
-                <p className="truncate text-[10px] text-muted">
-                  {CLUBS_BY_ID[player.clubId]?.short} · {player.position}
-                  {fixture ? ` · ${formatKickoff(fixture.kickoff)}` : ""}
-                  {!locked ? " · a jogar" : ""}
+        return (
+          <div
+            key={player.id}
+            className="flex items-center gap-2.5 border-b border-white/10 py-2.5 last:border-0"
+          >
+            <span className="relative shrink-0">
+              <PlayerDisc clubId={player.clubId} size="sm" />
+              {captainId === player.id ? (
+                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-[#1E88E5] text-[8px] font-black text-white">
+                  C
+                </span>
+              ) : null}
+              {secondId === player.id ? (
+                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-[#D4AF37] text-[7px] font-black text-[#0B1A2B]">
+                  2
+                </span>
+              ) : null}
+            </span>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-[13px] font-semibold leading-tight text-white">
+                  {player.name}
                 </p>
+                {stats?.yellowCards ? (
+                  <span className="h-3 w-2 rounded-[2px] bg-[#FBBF24]" />
+                ) : null}
               </div>
-              <p className="font-mono text-[12px] text-ink-soft">
-                {value !== null ? formatNumber(value, 1) : "—"}
+              <p className="truncate text-[9.5px] text-slate-400">
+                {player.position} | {club?.name}
+              </p>
+              <p className="truncate text-[9.5px] text-slate-300">
+                {match && home && away
+                  ? `${home.short} ${match.homeGoals}x${match.awayGoals} ${away.short}`
+                  : fixture && home && away
+                    ? `${home.short} x ${away.short}`
+                    : "a jogar"}
               </p>
             </div>
-          );
-        })}
-      </div>
-      {note ? <p className="mt-2 text-[9.5px] leading-relaxed text-muted">{note}</p> : null}
+
+            <div className="shrink-0 text-right">
+              <p className="text-[13px] font-bold leading-tight text-white">
+                {value !== null && value !== undefined ? formatNumber(value, 1) : "—"}
+              </p>
+              <p
+                className={cn(
+                  "text-[9px] font-semibold leading-tight",
+                  change === undefined
+                    ? "text-slate-500"
+                    : change >= 0
+                      ? "text-[#4ADE80]"
+                      : "text-[#F87171]",
+                )}
+              >
+                {change === undefined
+                  ? "$ —"
+                  : `${change >= 0 ? "+" : ""}${change.toFixed(2).replace(".", ",")}`}
+              </p>
+              <p className="mt-0.5 flex justify-end gap-1 text-[8px] font-semibold leading-tight">
+                {tags.map((tag) => (
+                  <span
+                    key={tag.text}
+                    className={tag.tone === "pos" ? "text-[#4ADE80]" : "text-[#F87171]"}
+                  >
+                    {tag.text}
+                  </span>
+                ))}
+              </p>
+            </div>
+          </div>
+        );
+      })}
+      {note ? <p className="mt-2 text-[9px] text-slate-400">{note}</p> : null}
     </div>
   );
+}
+
+function scoutTags(stats?: PlayerMatchStats) {
+  if (!stats) return [] as Array<{ text: string; tone: "pos" | "neg" }>;
+
+  const tags: Array<{ text: string; tone: "pos" | "neg" }> = [];
+  const add = (value: number, label: string, tone: "pos" | "neg") => {
+    if (value > 0) tags.push({ text: `${value > 1 ? value : ""}${label}`, tone });
+  };
+
+  add(stats.goals, "G", "pos");
+  add(stats.assists, "A", "pos");
+  add(stats.tackles, "DS", "pos");
+  add(stats.foulsSuffered, "FS", "pos");
+  add(stats.saves, "DE", "pos");
+  if (stats.cleanSheet) tags.push({ text: "SG", tone: "pos" });
+  add(stats.goalsConceded, "GS", "neg");
+  add(stats.foulsCommitted, "FC", "neg");
+  add(stats.yellowCards, "CA", "neg");
+  add(stats.redCards, "CV", "neg");
+  add(stats.offsides, "I", "neg");
+
+  return tags.slice(0, 4);
 }

@@ -74,10 +74,6 @@ export function MarketTab() {
           <h1 className="font-display text-3xl font-extrabold tracking-[-0.035em] sm:text-4xl">
             Encontre seu próximo reforço.
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-            {PLAYERS.length} jogadores, 20 clubes e preços em Futereais. O mercado fecha no
-            primeiro jogo da rodada; as transferências são ilimitadas dentro da janela.
-          </p>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 xl:min-w-[560px] xl:grid-cols-4">
@@ -214,8 +210,8 @@ export function MarketTab() {
         </div>
       )}
 
-      <p className="pb-2 text-center text-[10.5px] leading-relaxed text-muted">
-        Sem limite de jogadores por clube. Cada escalação vale para todas as ligas.
+      <p className="pb-2 text-center text-[10.5px] text-muted">
+        Mercado aberto até o primeiro jogo da rodada.
       </p>
     </div>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import packageJson from "../../package.json";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -80,7 +81,7 @@ const steps = [
 const stats = [
   { value: "11 + 5", label: "Elenco" },
   { value: "3", label: "Subs por rodada" },
-  { value: "10", label: "Formações" },
+  { value: "9", label: "Formações" },
   { value: "F$ 1.000", label: "Orçamento inicial" },
 ];
 
@@ -159,9 +160,7 @@ export default async function Home({
               </h1>
 
               <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-ink-soft">
-                Liga global, ligas privadas, três substituições por rodada e um capitão que
-                dobra pontos sem passar o bônus. Mercado em Futereais, simulação de rodada e
-                bot no Discord.
+                Liga global, ligas privadas, 3 substituições por rodada e mercado em Futereais.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -268,10 +267,6 @@ export default async function Home({
             <h2 className="text-balance font-display text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl">
               Regras que criam histórias.
             </h2>
-            <p className="mt-4 text-[15.5px] leading-relaxed text-muted">
-              Nada de copiar o Cartola e trocar a cor. Cada mecânica foi escolhida para dar
-              decisões melhores no domingo à tarde.
-            </p>
           </div>
 
           <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -299,10 +294,6 @@ export default async function Home({
               <h2 className="text-balance font-display text-4xl font-extrabold tracking-[-0.035em]">
                 Do login ao apito final.
               </h2>
-              <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted">
-                Uma temporada inteira em três passos. O resto é estratégia — e um pouco de
-                sorte no domingo.
-              </p>
               <Link
                 href="/resumo-projeto.html"
                 className="mt-7 inline-flex items-center gap-2 text-sm font-medium text-lime transition hover:gap-3"
@@ -339,8 +330,7 @@ export default async function Home({
                 A diretoria está te esperando.
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-ink-soft">
-                Entre no modo demonstração, monte seu primeiro time e simule uma rodada.
-                Quando o Discord estiver configurado, o acesso passa a ser só do servidor.
+                Entre no modo demo e simule uma rodada.
               </p>
               <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <Link
@@ -367,7 +357,7 @@ export default async function Home({
         <div className="container-page flex flex-col gap-4 py-8 text-[11.5px] text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
             <span className="font-display font-bold text-ink-soft">Diretoria Jim Carrey</span> ·
-            projeto privado entre amigos · Brasileirão 2027
+            projeto privado entre amigos · Brasileirão 2027 · v{packageJson.version}
           </p>
           <div className="flex items-center gap-5">
             <Link href="/resumo-projeto.html" className="transition hover:text-ink">

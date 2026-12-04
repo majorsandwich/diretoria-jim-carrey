@@ -40,7 +40,7 @@ const tabs = [
 
 type TabKey = (typeof tabs)[number]["key"];
 
-export function AppShell({ session }: { session: Session }) {
+export function AppShell({ session, version }: { session: Session; version: string }) {
   const [tab, setTab] = useState<TabKey>("overview");
   const { seasonRound } = useGame();
   const current = tabs.find((item) => item.key === tab) ?? tabs[0];
@@ -111,6 +111,7 @@ export function AppShell({ session }: { session: Session }) {
                   <LogOut className="h-3 w-3" /> Sair
                 </button>
               </form>
+              <p className="mt-2 text-center font-mono text-[9px] text-muted">v{version}</p>
             </div>
           </div>
         </aside>
@@ -152,8 +153,12 @@ export function AppShell({ session }: { session: Session }) {
           <main className="flex-1 p-4 pb-24 sm:p-6 lg:pb-8">
             {tab === "overview" ? <Overview name={session.name} onNavigate={setTab} /> : null}
             {tab === "market" ? <MarketTab /> : null}
-            {tab === "squad" ? <SquadTab onStarted={() => setTab("round")} /> : null}
-            {tab === "round" ? <RoundTab onGoToSquad={() => setTab("squad")} /> : null}
+            {tab === "squad" ? (
+              <SquadTab teamName={session.name} onStarted={() => setTab("round")} />
+            ) : null}
+            {tab === "round" ? (
+              <RoundTab teamName={session.name} onGoToSquad={() => setTab("squad")} />
+            ) : null}
             {tab === "leagues" ? <LeaguesTab /> : null}
             {tab === "admin" ? <AdminTab /> : null}
           </main>
@@ -206,10 +211,6 @@ function Overview({
           <h1 className="font-display text-3xl font-extrabold tracking-[-0.035em] sm:text-4xl">
             Boa, {name.split(" ")[0]}.
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-            O Brasileirão 2027 ainda não começou. Monte o time, teste formações e simule a
-            primeira rodada com o mesmo motor da temporada.
-          </p>
         </div>
         <Badge tone={isValid ? "lime" : "gold"} className="w-fit">
           <Sparkles className="h-3 w-3" /> {isValid ? "Time pronto" : "Time em montagem"}
@@ -253,10 +254,10 @@ function Overview({
 
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
               {round
-                ? `A rodada está ${round.finished ? "encerrada" : "em andamento"}: ${round.revealed} de ${round.windows.length} janelas simuladas e ${round.subs.length} substituições manuais. Veja os scouts e a valorização.`
+                ? `${round.revealed} de ${round.windows.length} janelas · ${round.subs.length} substituições`
                 : isComplete
-                  ? "Você já tem os 16 jogadores e o capitão definido. Inicie a rodada para acompanhar janela por janela e fazer suas substituições."
-                  : "São 11 titulares e 5 reservas, um por posição, com F$ 1.000. Escolha uma das 9 formações, defina o capitão e o vice — e deixe o resto com o motor de pontuação."}
+                  ? "16 jogadores prontos. Inicie a rodada."
+                  : "11 titulares + 5 reservas com F$ 1.000."}
             </p>
 
             <div className="mt-5 flex flex-wrap gap-2">
@@ -295,7 +296,7 @@ function Overview({
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-muted">Vice</span>
+              <span className="text-muted">2º capitão</span>
               <span className="truncate font-medium text-ink-soft">
                 {vice?.name ?? "não definido"}
               </span>

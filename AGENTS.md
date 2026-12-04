@@ -168,3 +168,13 @@ npm run typecheck
 ```
 
 O app roda em modo demo mesmo sem `.env`: a sessão é assinada com um segredo de desenvolvimento e os dados vêm do seed em memória. Para o login real, configure as variáveis do Discord e o `AUTH_SECRET`.
+
+---
+
+## 9. Versionamento
+
+- SemVer `0.MINOR.PATCH`. A versão fica em `package.json` e é exibida no app.
+- Cada parte concluída deve: atualizar a versão, adicionar uma entrada no `CHANGELOG.md`, commitar e criar a tag `vX.Y.Z`.
+- Push do commit e da tag: `git push origin main --follow-tags`.
+- Mudanças visuais/UX relevantes sobem o MINOR (0.3 → 0.4); correções pequenas sobem o PATCH (0.3.1).
+- Versão atual: **0.3.0**.

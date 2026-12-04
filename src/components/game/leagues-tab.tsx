@@ -44,10 +44,6 @@ export function LeaguesTab() {
           <h1 className="font-display text-3xl font-extrabold tracking-[-0.035em] sm:text-4xl">
             Uma escalação. Todas as disputas.
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-            A liga global é automática. As privadas são criadas pelos administradores e
-            podem ser de pontos corridos, H2H, H2H com playoffs ou mata-mata.
-          </p>
         </div>
         <Badge tone="lime">
           <Trophy className="h-3 w-3" /> Rodada 1 de 38
@@ -162,8 +158,7 @@ export function LeaguesTab() {
           </div>
 
           <p className="mt-3 text-[9.5px] leading-relaxed text-muted">
-            Vitória vale 3 pontos, empate vale 1. Com 20 treinadores, são 35 rodadas de fase
-            regular + 3 de playoffs.
+            Vitória 3 pts · empate 1.
           </p>
         </Card>
       </div>
@@ -172,9 +167,7 @@ export function LeaguesTab() {
         <div className="mb-2 flex items-end justify-between">
           <div>
             <p className="field-label">Ligas privadas</p>
-            <p className="text-[10.5px] text-muted">
-              Criadas e liberadas pelos administradores
-            </p>
+            <p className="text-[10.5px] text-muted">Criadas pelos admins</p>
           </div>
           <Badge tone="gold">
             <Lock className="h-3 w-3" /> Admin

@@ -81,10 +81,6 @@ export function AdminTab() {
           <h1 className="font-display text-3xl font-extrabold tracking-[-0.035em] sm:text-4xl">
             Controle a base e o caos.
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-            Rode qualquer rodada com uma seed, veja os maiores pontuadores e simule a
-            variação de preço antes de aplicar na temporada.
-          </p>
         </div>
         <Badge tone="gold">
           <ShieldAlert className="h-3 w-3" /> Restrito a admins em produção
@@ -323,7 +319,7 @@ export function AdminTab() {
               </div>
 
               <p className="mt-3 text-[9px] leading-relaxed text-muted">
-                Em produção, esta ação exige permissão de admin e fica registrada na auditoria.
+                Ação restrita e auditada.
               </p>
             </Card>
           </div>
